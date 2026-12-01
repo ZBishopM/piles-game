@@ -469,8 +469,8 @@ function clearGrace(nickname: string) {
 }
 
 /** El aviso de `nickname` con un título y unas líneas de texto. Como texto, nunca
- *  como HTML: el servidor no filtra los apodos. Devuelve el aviso. */
-function pintarAviso(nickname: string, titulo: string, lineas: [string, string?][]) {
+ *  como HTML: el servidor no filtra los apodos. Devuelve el aviso. (export: lo usa browser/bus.mjs) */
+export function pintarAviso(nickname: string, titulo: string, lineas: [string, string?][]) {
     const el = graceNotif(nickname);
     if (!el) return null;
     el.classList.remove('wait-poll');

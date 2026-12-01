@@ -690,7 +690,21 @@ async fn handle_socket(socket: WebSocket, state: AppState) {
             Ok(Message::Text(text)) => {
                 // Parsear mensaje del cliente
                 match serde_json::from_str::<ClientMessage>(&text) {
-                    Ok(client_msg) => {
+                    Ok(mut client_msg) => {
+                        // El apodo es la identidad en la sala (Elo, peleas, verificación): se
+                        // limpia como el chat antes de usarlo. Aquí y no en handle_client_message:
+                        // los bots entran por ella con su «🤖 Bot n», que es justo lo que se quita.
+                        if let ClientMessage::CreateLobby { nickname, .. } | ClientMessage::QuickMatch { nickname, .. }
+                            | ClientMessage::JoinLobby { nickname, .. } = &mut client_msg
+                        {
+                            match crate::chat::clean_nick(nickname) {
+                                Some(n) => *nickname = n,
+                                None => {
+                                    let _ = tx.send(ServerMessage::error("bad_nick", "Ese nombre no vale: escribe otro"));
+                                    continue;
+                                }
+                            }
+                        }
                         handle_client_message(
                             client_msg,
                             player_id,
@@ -1030,21 +1044,6 @@ pub(crate) async fn handle_client_message(
                         .and_then(|g| g.players.iter().find(|p| p.id == player_id))
                         .is_some_and(|p| p.finished_position.is_some() || p.is_verifying))
             }) {
-                return;
-            }
-        }
-    }
-
-    // El apodo es la identidad en la sala (Elo, peleas, verificación): se limpia
-    // como el chat (sin caracteres de control ni de dirección, máx. 20) antes de usarlo.
-    let mut msg = msg;
-    if let ClientMessage::CreateLobby { nickname, .. } | ClientMessage::QuickMatch { nickname, .. }
-        | ClientMessage::JoinLobby { nickname, .. } = &mut msg
-    {
-        match crate::chat::clean_nick(nickname) {
-            Some(n) => *nickname = n,
-            None => {
-                state.send_to_player(&player_id, ServerMessage::error("bad_nick", "Ese nombre no vale: escribe otro")).await;
                 return;
             }
         }
@@ -3828,6 +3827,24 @@ mod cuenta_atras_tests {
         }};
         assert!(!volteado(true).await, "verificando: no voltea");
         assert!(volteado(false).await, "sin verificar: voltea (la prueba de arriba no es por otra causa)");
+    }
+
+    /// Los bots entran por handle_client_message con «🤖 Bot n»: la limpieza de apodos
+    /// (solo para lo que llega por el socket) no puede quitarles el 🤖, o el segundo
+    /// bot choca con el primero («Bot 1» ya existe) y no entra.
+    #[tokio::test]
+    async fn bots_keep_their_robot_name() {
+        let (state, id, _, _) = sala().await;
+        for n in [1, 2] {
+            let mut actual = None;
+            handle_client_message(ClientMessage::JoinLobby {
+                lobby_id: id.clone(), nickname: format!("🤖 Bot {n}"), rating_key: None,
+                taunt: None, seat_token: None, spectate: false,
+            }, Uuid::new_v4(), &mut actual, &state).await;
+        }
+        let l = state.lobby_manager.get_lobby(&id).await.unwrap();
+        let nombres: Vec<&str> = l.players.iter().map(|p| p.nickname.as_str()).collect();
+        assert_eq!(nombres, ["Ana", "Beto", "🤖 Bot 1", "🤖 Bot 2"]);
     }
 
     #[tokio::test]

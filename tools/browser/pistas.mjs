@@ -32,12 +32,16 @@ for (const [nombre, vp, mov] of [['movil', { width: 390, height: 844 }, true], [
   ok(/Toca/.test(await foto('1-inicio')), 'intro: toca una carta');
   await p.locator('#yourCards .card[data-tap]').first().click({ force: true }); await espera(500);
   ok(/centro/i.test(await foto('2-debe')), 'debes: coge del centro');
-  await p.locator('#centerCards .card[data-tap]').first().click({ force: true }); await espera(1200);
-  // Si un bot cogió antes esa carta, primero sale el aviso del fallo (2,5 s) y luego la pista
+  // Coger del centro; si un bot se la lleva antes (o hay pelea), se intenta con otra
+  for (let i = 0; i < 4 && await p.evaluate(() => juego.owesCard()); i++) {
+    await p.locator('#centerCards .card[data-tap]').nth(i % 2).click({ force: true });
+    await p.waitForFunction(() => !juego.owesCard(), null, { timeout: 4500 }).catch(() => {});
+  }
+  // Si hubo un fallo, primero sale su aviso (2,5 s) y luego la pista
   await p.waitForFunction(() => /revelar/.test(document.querySelector('#pista.ve .pista-texto')?.textContent ?? ''), null, { timeout: 4000 }).catch(() => {});
   ok(/revelar/.test(await foto('3-revelar')), 'tras la 1.ª jugada: cómo revelar');
   // Set completo solo en el cliente: la pista no debe enterarse
-  await p.evaluate(() => { const s = juego.est.allSets[juego.est.currentSetIndex]; const t0 = s[0].clothing_type; s.forEach(c => { if (c) c.clothing_type = t0; }); juego.updateSetNav(); });
+  await p.evaluate(() => { const s = juego.est.allSets[juego.est.currentSetIndex]; const t0 = s.find(c => c)?.clothing_type; s.forEach(c => { if (c) c.clothing_type = t0; }); juego.updateSetNav(); });
   await espera(6500);
   ok((await foto('4-completo')) === '', 'set completo: sin pista');
   // ↓ por teclado revela y vuelve a ocultar
