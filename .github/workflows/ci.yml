@@ -74,6 +74,10 @@ jobs:
       - name: TypeScript (tsc estricto)
         run: pnpm check
 
+      # Las tres lenguas con las mismas claves y variables, y toda clave que usa el código existe.
+      - name: Idiomas (i18n-test)
+        run: node i18n-test.mjs
+
       # client/dist se sirve tal cual desde git (el VPS no compila): tiene que ser
       # exactamente lo que sale de la fuente.
       - name: client/dist = pnpm build

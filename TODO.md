@@ -116,7 +116,7 @@ la **hora de reloj** para cuadrarlo con un vídeo real.
 **Las vueltas atrás salen marcadas**, que es lo que más cuesta ver en un vídeo:
 pediste una carta y llegaste tarde (`swap_failed` con `kind: gone`), la jugada
 rompía una regla, o el plazo de 3 s te asignó una carta. En el móvil las tres se
-ven igual, como un parpadeo raro. [ tiene que ver con la nueva funcionalidad arriba]  
+ven igual, como un parpadeo raro.
 
 Se guardan **hasta 100 grabaciones** (tope de 150 MB en total y 32 MB por
 fichero; las más viejas se borran solas) y `/api/recordings` **lista 10** por
@@ -146,10 +146,10 @@ Pendientes encontrados en la revisión del 2026-09-16:
       escribiendo la URL. El "historial en el perfil" se quedó a medias. Antes de
       enlazarlo hay que decidir la privacidad (ver el aviso de arriba: la lista
       es pública y enseña apodos y códigos de sala).
-- [ ] Más apodos sin escapar en `lobby.html`: el aviso `verify-notif`
-      (`${playerName} verificando…`, con `id="vnotif-${playerName}-${i}"`) y
-      quizá algún llamador de `updateSwapHint(html)`. El servidor tampoco limita
-      la longitud ni los caracteres de control de un apodo.
+- [x] Más apodos sin escapar: el aviso `verify-notif` va con `textContent` y
+      `data-set` (2026-12-01; antes un id con el apodo dentro), `updateSwapHint`
+      ya no existe, y el servidor limpia los apodos (`chat::clean_nick`: sin
+      caracteres de control ni de dirección, máx. 20).
 
 ---
 
@@ -211,7 +211,8 @@ Si algún día se vuelve a poner un `onclick` en cada carta, vuelve el fallo.
 
 ## 🔊 Sonido
 
-Sintetizado con WebAudio en `lobby.html`, sin ficheros. El motivo no es la
+Los efectos se sintetizan con WebAudio en `client/juego/sonido.ts`, sin ficheros
+(la música sí son `.ogg`: `client/musica/`, ver `musica/README.md`). El motivo no es la
 pereza: lo que hace que Balatro suene a Balatro es que **cada eslabón suena más
 agudo que el anterior**, y eso pide un tono calculado. Con muestras haría falta
 una grabación por escalón.
@@ -352,15 +353,13 @@ Los resultados que se guardan van a Session Manager, no aquí.
       hecha con `flyCard()` y `#fxLayer`: la carta vuela de origen a destino
       y el hueco de destino se oculta durante el vuelo para que no se vea
       dos veces.
-- [ ] **Drag & drop en vez de click-click**. Hoy todo es seleccionar y luego
-      pulsar: carta tuya → carta del centro para intercambiar, y carta tuya →
-      botón para soltar. Arrastrar diría por sí solo lo que hace cada gesto
-      (llevar una carta al centro = soltarla; traer una del centro = cogerla)
-      y quitaría el botón de soltar de en medio. Hay que cubrir también el
-      táctil (`pointerdown`/`pointermove`/`pointerup`, no sólo los eventos
-      de arrastre de escritorio) y dejar el click-click funcionando como
-      alternativa accesible.
-- [x] Confeti para el 1º puesto (`lanzarConfeti()` en `lobby.html`; 48 piezas
+- [x] **Drag & drop en vez de click-click**: hecho en `partida/partida.ts`
+      (arrastrar una carta tuya al centro la suelta, sacar una del centro la
+      coge; un toque corto sigue valiendo).
+- [ ] **Jugar con teclado**: las cartas no tienen foco ni nombre accesible
+      (`buildCard`, `tablero.ts`); con teclado solo se revela (↓) y se pelea
+      (Espacio/Enter). Ceder la carta tampoco tiene tecla.
+- [x] Confeti para el 1º puesto (`lanzarConfeti()` en `juego/verificacion.ts`; 48 piezas
       en una capa propia sobre el overlay final; sin confeti con movimiento
       reducido).
 - [ ] Avatar guardado en `localStorage`
@@ -371,16 +370,18 @@ Los resultados que se guardan van a Session Manager, no aquí.
 
 ## 🧭 Próximo (ideas del autor, sin diseñar)
 
-- [ ] **Tutorial dentro del juego** (hoy hay un «Cómo jugar» estático).
+- [ ] **Tutorial dentro del juego** (hoy hay un «Cómo jugar» estático). Primer paso hecho
+      (2026-12-01): pistas en la partida (`partida/pistas.ts`). Falta: tarjetas ilustradas y una
+      partida de práctica guiada. Las pistas **nunca** dicen si un set está completo:
+      equivocarse al revelar es parte del juego.
 - [x] **Idiomas**: inglés y chino, además del español.
 - [ ] **Perks iniciales**: modificadores que cambian el juego al empezar,
       elegidos con una ruleta. El autor describirá cómo funciona; mientras
       tanto, dejar el diseño de la partida lo bastante flexible para aceptarlos.
 - [ ] **Más estética de los diales** en el juego: mecánica y animaciones, como
       el contador de Elo y los rangos (`client/agapornis-ui`).
-- [ ] **Gestos en vez de botones**: voltear un set con un gesto en vez de pulsar
-      el botón, y una rendición más fácil que mantener pulsado (por ejemplo,
-      deslizar hacia abajo). Ojo con `touch-action` y la captura del puntero (ver
-      «Toques»).
+- [x] **Gestos en vez de botones**: revelar = deslizar ↓ sobre tu mano (sin botón,
+      ni siquiera escondido; con teclado, la tecla ↓), ceder = arrastrar la carta a
+      la bandera, cambiar de set = ← → (`partida/partida.ts`).
 
 ---

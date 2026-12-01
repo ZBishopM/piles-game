@@ -48,7 +48,10 @@ empezó la partida:
   de una caída), `voto`, `encuesta_fin` (`seguir` / `volvio` / `cancelar` / `fin`),
   `replaced`, `cancel`, y los
   reingresos que no salieron: `rejoin_sin_asiento` (volvió con secreto y no abrió
-  ningún asiento, con el porqué), `join_error` (el servidor le contestó un error) y\r\n  `cuenta_atras` (`fase: fin` = la cuenta de 3 s terminó y se repartió; `inicio` y\r\n  `cancelada` --con `motivo`: `not_ready` / `left` / `joined`-- solo se anotan si la\r\n  sala ya está grabando, es decir, casi nunca: la grabación empieza al repartir).
+  ningún asiento, con el porqué), `join_error` (el servidor le contestó un error) y
+  `cuenta_atras` (`fase: fin` = la cuenta de 3 s terminó y se repartió; `inicio` y
+  `cancelada` —con `motivo`: `not_ready` / `left` / `joined`— solo se anotan si la
+  sala ya está grabando, es decir, casi nunca: la grabación empieza al repartir).
 - `resync`: el servidor rechazó una jugada porque el cliente creía algo falso (coger
   sin deber nada, soltar debiendo) y le reenvió su mano verdadera. Si salen muchas,
   hay un fallo de sincronización que investigar.
@@ -98,37 +101,53 @@ caché). `nu tools/grab.nu` sin argumentos imprime la ayuda.
 | `roles.mjs` | La lista pública con `status` en cada estado (`waiting` con hueco y llena, `starting` en la cuenta atrás, `playing`; ni privadas ni vacías), entrar con `spectate:true` (con hueco, llena, empezando: no corta la cuenta atrás; llena sin `spectate` = cola, ya no error), `set_spectator` en los dos sentidos (`lobby_update.queue`, `seat_token`, cuenta atrás cortada con `left`/`joined` y sin reabrirse), jugador→espectador rechazado en partida, y al acabar la partida se sienta quien esperaba en cola y no quien miraba por gusto (~45 s) |
 | `votekick.mjs` | Votar para echar a alguien de la sala de espera: solo la más antigua abre la votación, el votado la ve y no vota, unanimidad menos el votado expulsa (`kicked`), un No la cancela, enfriamiento de 30 s para el mismo par, el expulsado no vuelve (5 min; ni con otro apodo y la misma clave de Elo); quien vuelve a media votación o un espectador tardío recibe `kick_poll` con sus segundos y votos (cerrada, nada); y echar al único sin marcar, o que se vaya, abre la cuenta atrás si el resto ya estaba listo (con uno solo, no) |
 | `mismo-ms.mjs [--rondas=60]` | 4 jugadores soltando y cogiendo a la vez: ninguna jugada se pierde, todos ven el mismo centro, y quien intenta coger sin deber (o soltar debiendo) recibe su mano verdadera |
-| `burla.mjs` | La burla: Ana (con `taunt`) coge una carta y Beto pide la misma; a 100 ms de ejecutarse el take de Ana su `swap_failed` lleva `taunt` y `by`; a 700 ms, con id desconocido, id enorme o Ana sin burla, no |
-
+| `burla.mjs` | La burla: Ana (con `taunt`) coge una carta y Beto pide la misma; a 100 ms de ejecutarse el take de Ana su `swap_failed` lleva `taunt` y `by`; a 700 ms, con id desconocido, id enorme o Ana sin burla, no. **Desfasada**: desde la pelea tardía, el take de Beto a 100 ms abre una pelea (`swap_conflict`) en vez de fallar |
+| `tardia.mjs` | Pelea tardía: B (ping 180) pide la carta que A acaba de coger; antes de poder verlo → pelea, mucho después → la perdió |
+| `ping.mjs [--n=60]` | Ida y vuelta ping → pong por el WebSocket (sin sala) |
+| `latencia.mjs [--n=12]` | Latencia de una jugada vista por el cliente: soltar → `swap_success` / `debt_started` / `game_update` (y lo que le llega al otro), coger → `swap_success` |
 | `bots.mjs [--seg=60]` | La mesa no se para con bots (~65 s): 3 salas a la vez (fácil, normal, difícil), cada una con 1 humano que solo manda pings + 3 bots. Falla si no arranca (`game_start` en 12 s), si el servidor manda un `error` o si el centro (`game_update`) se queda quieto >15 s; imprime una tabla por dificultad (cambios del centro, peleas, sets cerrados, silencio máximo) sin fallar por los sets |
 
 ### `browser/` — Playwright (`--ver` abre la ventana)
 
+**Tras cada cambio del cliente**: `nu browser/suite.nu [local|beta]` pasa la batería de abajo
+(`mesa-mas`, `arrastre`, `toques`, `peleas`, `vigilante`, `verifica`, `espectador`, `pistas`, `bus`)
+y enseña solo los fallos; más `mesa.mjs` si tocaste el menú.
+
 | Script | Comprueba |
 |---|---|
-| `toques.mjs` | Con ratón: un clic coge o suelta; mover o sostener una carta del centro dentro de la mesa NO la coge, sacarla de la mesa sí (el arrastre de `partida.js`); 3 toques = 1 envío |
-| `gestos.mjs` | Gestos (`client/gestos.ts`, con `piles.gestos=1` para que actúen bajo Playwright): `touch-action` de cada zona, pomo de Inicio (↑ crear), un clic no pulsa y menea el pomo, a medias vuelve, deslizar un grupo de opciones elige, 👤 se mantiene, borde izquierdo = atrás, Enter sigue valiendo, mantener = confirmar; en partida ↓↓ revela (con ↑ en el segundo se cancela), ↑↑ oculta, ← cambia de set y ningún gesto suelta carta. Capturas 390x700 `gestos-*.png` |
+| `mesa.mjs` / `mesa-mas.mjs` | El menú en la mesa contra un servidor: dos personas, crear, unirse por la lista, chat, bots, listos, cuenta atrás y partida / perfil, idioma, tutorial, partida rápida + oferta de bots (12 s), QR, salir, entrar por código y echar a alguien |
+| `pistas.mjs` | Las pistas de la partida (`partida/pistas.ts`): intro, «coge del centro», cómo revelar tras tu primera jugada, **ninguna pista al completar un set**, `avisar()`; no hay botón de revelar y la tecla ↓ revela y oculta |
+| `toques.mjs` | Con ratón: un clic coge o suelta; mover o sostener una carta del centro dentro de la mesa NO la coge, sacarla de la mesa sí (el arrastre de `partida.ts`); 3 toques = 1 envío |
+| `arrastre.mjs` | Arrastre con ratón en la partida y el revelado que se fija al empezar el gesto |
+| `revela-rapido.mjs` | Un ↓ rápido y corto con el dedo (táctil de verdad, por CDP) revela |
+| `arrebato.mjs [carpeta]` | Coger del centro contra un rival por WebSocket, grabado en video: pelea, robo, guantes |
+| `verifica.mjs` | La verificación (simulada en el cliente): tu lista y, a mitad, otros dos con el rayo |
+| `espectador.mjs` | Entrar a mirar una partida empezada pinta la mano de cada jugador |
+| `bus.mjs` | Los efectos de `partida.ts` salen por el bus (`al`/`emitir`) |
 | `peleas.mjs` | Una pelea ajena no pisa la propia; y el empate (mensajes inyectados `qte_tiebreak` / `qte_resolved` ampliado): rótulo «¡EMPATE! Muerte súbita» con el marcador anterior, contadores a 0, clicks finales y «Desempate al azar», aviso de espectador, `aria-live`, movimiento reducido, 390 y 1280 sin desborde (capturas `empate-*.png` en `$CAPTURAS` o la carpeta temporal) |
 | `avisos.mjs` | Dos peleas ajenas a la vez: sin ids repetidos, cada aviso mueve su barra y marcadores, apodo con `<img onerror>` como texto; y la oferta de bots tras partida rápida (sale si no llega nadie; no reaparece al descartar, salir, crear sala o aceptar). Tarda ~45 s (esperas reales de 12 s) |
 | `vigilante.mjs` | Sin `pong` el cliente reabre el socket en 8–16 s y recupera su mano |
-| `mirar.mjs` | Mirar desde «Unirse» (~45 s): la lista se refresca sola (cada 2 s) y pasa la sala a «jugando · Entrarás a mirar»; el botón «Jugar la próxima» del tablero alterna la cola; «Mirando desde» cada jugador y «Todos» enseñan las cartas de verdad (comparadas con el `allSets` de su pestaña); ver la deuda al soltar; móvil sin desborde; «Salir de la sala»; y al acabar la partida, de vuelta en la sala de espera con chat |
 | `version.mjs` | Una pestaña abierta desde antes de un despliegue se recarga sola: la primera versión (`hello`) que ve es la suya, un cambio en una reconexión recarga (con aviso), y no más de una vez cada 30 s. En local la versión es «dev» y se ignora |
-| `sala.mjs` | La sala de espera: chat entre pestañas e historial, texto sin interpretar (apodos y mensajes con `<img onerror>`), chips de Elo con el color de su rango, For glory ↔ For fun al añadir un bot, orden lista→chat→bots, botón de «listo» en la fila propia (foco y cancelar), desplegable de bots (teclado, recuerda lo elegido), móvil 390 sin desborde, y pantalla final sin puntos ni combo (capturas en `$CAPTURAS` o en la carpeta temporal) |
+| `url-limpia.mjs` | Los enlaces y QR viejos (`/lobby.html?join=CÓDIGO`) llevan a `/?join=CÓDIGO` y el juego recoge el código |
+| `silencio.mjs` | El botón de silencio de la partida responde a un toque, también con los gestos activos |
+| `efectos.mjs` / `musica.mjs` | Cada efecto de sonido suena, no satura y no se alarga / las dos pistas de música suenan sincronizadas y se funden según dónde estés |
+| `lienzo-respaldo.mjs` | La escena arranca con WebGL (Pixi) y vuelve sola a Canvas2D si se pierde el contexto, si WebGL va lento o con `?lienzo=2d` |
+| `lienzo-comparar.mjs <carpeta>` / `pincel-prueba.mjs <png>` | Canvas2D frente a PixiJS: capturas y FPS en Chrome y Firefox / el mismo dibujo con los dos pinceles |
+| `rendimiento.mjs [--headed]` | FPS y CPU por cuadro en el menú y en partida, PC y móvil |
 | `confeti.mjs` | Confeti del 1º puesto en la pantalla final: solo si el propio queda 1º con rivales, una sola capa con el mensaje repetido, no captura clics, se retira solo (~5 s) y con `returnToLobby`, nada con movimiento reducido (capturas en `$CAPTURAS`) |
 | `rangos.mjs` | Rangos en los diales de Elo (fin de partida y perfil): pastilla ▲/▼, un sonido por cruce, corona del Top 3, partículas solo en glory, movimiento reducido |
-| `burla.mjs` | «Mi burla» del perfil: guarda `piles.taunt` y lo recuerda, ▶ sintetiza (AudioContext y osciladores espiados) o dice «Silencio activado», el id viaja en `create_lobby`/`quick_match`, un `swap_failed` con `taunt` suena y avisa con el apodo como texto (no dos en 2 s, no en pelea); capturas 390x700 y 1280x800 |
-| `encuesta.mjs` | La encuesta en pantalla (~70 s): aviso de caída, botones Esperar/Cancelar que se pueden pulsar, «Votaste esperar», nueva cuenta atrás, Cancelar vuelve a la sala; apodo `<i>` como texto |
-| `votekick.mjs` | La votación en pantalla: «Echar» solo para la más antigua, encuesta pegada a la fila del votado (contador, cuenta atrás, quién votó, Sí/No solo a quien vota), sin desbordes ni tapar «Listo»/chat en 390x700 y 1280x800 (capturas `votekick-*.png`), un No cancela, recargar a media votación la recupera con el contador real y el voto reflejado, el expulsado vuelve a la lista con el aviso y no entra por el enlace, y «X fue expulsado» convive con la cuenta atrás de 3 s en 390x700 |
-| `cuenta.mjs` | El overlay de la cuenta atrás: 3-2-1 grande visible con `role=status`, no tapa el botón de listo ni el chat, se cierra con `game_start`, se cancela con aviso al desmarcarse otro, y con movimiento reducido no anima (capturas 390x700 y 1280x800 en `` o en la carpeta temporal) |
-| `roles.mjs` | La lista de «Unirse» con una etiqueta por sala («en espera», «empezando», «jugando»), ordenada y con «Entrarás a jugar/mirar»; tocar una sala llena entra a mirar la sala de espera («Estás mirando», sin «Listo» ni bots); el botón de rol en ambos sentidos («Quiero jugar», «Salir de la cola», «Pasar a espectador», ≥ 40 px); 390x700 y 1280x800 sin desborde ni errores de JS (~25 s; capturas en `$CAPTURAS`) |
-| `idiomas.mjs [--solo=en,zh]` | Los tres idiomas de punta a punta (~1 min por idioma; ver «Idiomas» abajo). Por idioma recorre portada, perfil, cómo jugar, nueva sala, «Unirse» con lista, sala de espera con bots y chat, cuenta atrás, partida, un espectador, errores reales del servidor (`code` + `args`), y —con mensajes inyectados— pelea y desempate, caída y encuesta, verificación, fin con rango, partida cancelada, más la votación para echar con tres personas. En cada pantalla exige que el texto visible (también `aria-label`, `title`, `placeholder` y `::before/::after`) no traiga claves crudas ni `undefined`, que en en/zh no haya español (acentos y palabras típicas; en zh, ni inglés suelto) y que no desborde en 390x700 y 1280x800. Aparte: `<html lang>`, `navigator.language` → idioma, el selector y que persiste, cambiar de idioma dentro de una sala vuelve a ella, el respaldo a español, la fuente CJK y `replay.html`. Capturas `idiomas-<idioma>-*.png` en `$CAPTURAS` o en la carpeta temporal: **míralas** |
 | `medir-desktop.mjs` | Desbordamiento real del centro en escritorio (sin servidor) |
 
-**Pruebas de pantallas que ya no existen.** Desde el menú en la mesa (y sin las pantallas viejas
-de `lobby.html`), `gestos.mjs`, `sala.mjs`, `votekick.mjs`, `roles.mjs`, `cuenta.mjs`, `burla.mjs`,
-`mirar.mjs`, `idiomas.mjs`, `rangos.mjs` (perfil) y la parte de la oferta de bots de `avisos.mjs`
-pulsan botones que no están. El menú lo prueban `mesa.mjs` y `mesa-mas.mjs`. `avisos.mjs` además
-falla en «la pelea Y actualiza su aviso» también en la versión anterior a la limpieza.
+**Las pruebas de las pantallas viejas** (`gestos`, `sala`, `votekick`, `roles`, `cuenta`, `burla`,
+`mirar`, `idiomas`, `encuesta`) se borraron el 2026-12-01: pulsaban botones que ya no existen
+desde el menú en la mesa (están en la historia de git por si se rehacen). Siguen a medias
+`rangos.mjs` (la parte del perfil) y `avisos.mjs` (la oferta de bots; además falla en «la pelea Y
+actualiza su aviso» desde antes de la limpieza).
+
+**Para videos y hojas de imágenes**: `a-mp4.mjs` (webm → mp4 con Chrome, sin ffmpeg),
+`fotogramas.mjs` (fotogramas de un video en una hoja), `hoja-png.mjs`, `guantes-hoja.mjs` (monta
+`client/partida/guantes.webp` desde los renders de `diseno/guantes/guantes.py`) y
+`trailer-grabar.mjs` (la partida guionizada del tráiler, contra el servidor local).
 
 `toques.mjs` y `peleas.mjs` fallan contra un cliente **sin** el arreglo: sirven de prueba
 de que el bug estaba. Para reproducir un bug nuevo, escribe antes la prueba que falla.
@@ -141,8 +160,9 @@ buscan los textos en español y, sin eso, el idioma saldría del sistema donde s
 
 Español (base), inglés y chino simplificado, sin librerías ni peticiones nuevas.
 
-- **Dónde vive**: `client/i18n.js` (lo cargan `lobby.html` y `replay.html`; `index.html` solo redirige y
-  no tiene texto). Arriba, el glosario de términos del juego (hay que respetarlo); abajo, el diccionario:
+- **Dónde vive**: `client/i18n.js` (lo cargan `index.html` y `replay.html`; `lobby.html` solo redirige y
+  no tiene texto). Los textos del menú en la mesa van aparte, en `client/mesa/dic.ts` (clave = el texto
+  en español). Arriba, el glosario de términos del juego (hay que respetarlo); abajo, el diccionario:
   una línea por clave, `'clave': { es, en, zh }`, con `{x}` para las variables y `{ one, other }` (o
   `{ 1, 2, 3, other }` para ordinales) para los plurales por `n`.
 - **Usarlo**: `t('clave', { n })` en JS; `data-i18n` (texto), `data-i18n-html` (solo textos del
@@ -164,7 +184,7 @@ Español (base), inglés y chino simplificado, sin librerías ni peticiones nuev
   `err.<code>`, `swapfail.<code>` o `cancel.<code>`; sin `code` (pestaña o servidor viejo) o con uno
   que no conoce, enseña el texto del servidor. En Rust, `Fail` (`messages.rs`) los construye.
 - **Rangos y burlas**: los nombres de rango salen de `agapornis-ui/rank.js` (copia vendored); se traducen
-  desde `traducirVendored()` en `lobby.html`, por id, sin tocar su lógica. Único cambio al vendored: un
+  desde `traducirVendored()` en `client/juego/red.ts`, por id, sin tocar su lógica. Único cambio al vendored: un
   gancho `window.agText` en `dial.js` para la pastilla «Asciendes / Desciendes». Las burlas se nombran
   con `taunt.<id>`; las prendas, con `cloth.<tipo>`.
 
@@ -182,4 +202,6 @@ Español (base), inglés y chino simplificado, sin librerías ni peticiones nuev
 
 Los scripts `*-test.mjs` y `*-audit.mjs` sueltos en `tools/` son anteriores a esto y
 siguen valiendo: `node take-race-test.mjs ws://127.0.0.1:3077/ws` (igual `two-fights`,
-`giveup`, `spectator`).
+`giveup`, `spectator`). `dead-wiring-audit.mjs` y `protocol-audit.mjs` revisan el cliente sin
+servidor (código muerto y mensajes del protocolo); `fuente-cliente.mjs` es el ayudante que les
+pasa el código del cliente.

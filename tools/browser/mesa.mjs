@@ -3,7 +3,7 @@
 //   node browser/mesa.mjs [--base=local|beta] [carpeta para las fotos]
 import { lanzar, base } from './comun.mjs';
 const BASE = base + '/';
-const OUT = process.argv.slice(2).find(a => !a.startsWith('--')) ?? '.';
+const OUT = process.argv.slice(2).find(a => !a.startsWith('--')) ?? (await import('node:os')).tmpdir();
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) fallos++; };
 let fallos = 0;

@@ -1,8 +1,8 @@
 # Guía de Deployment — Piles!
 
-> Lo de aquí arriba es **el despliegue real**. Las "Opción A / Opción B" de
-> más abajo son alternativas para montarlo en otro sitio desde cero; describen
-> Caddy y Docker, que **no** es lo que corre hoy.
+> Lo de aquí arriba es **el despliegue real**. La "Opción A" de más abajo es
+> una alternativa para montarlo en otro sitio desde cero (portátil + túnel),
+> que **no** es lo que corre hoy.
 
 **Dos consolas, dos máquinas.** Los bloques marcados `nu` se ejecutan en tu
 máquina, cuya consola es [nushell](https://www.nushell.sh/). Los marcados
@@ -95,6 +95,11 @@ cd /var/www/piles-game && git pull --ff-only
 cd server && nice -n 19 ~/.cargo/bin/cargo build --release -j 1
 pm2 restart piles-game
 ```
+
+Un binario compilado así (sin GitHub Actions) se presenta con la versión `dev`
+(`debug.rs`: `GITHUB_SHA` solo existe en la CI), igual que el anterior si
+también era manual: las pestañas abiertas **no** se recargan solas al
+reconectar. Hay que recargarlas a mano.
 
 ### Dos cosas que hay que respetar
 
@@ -189,10 +194,10 @@ cd ~/piles-game
 Deberías ver:
 ```
 🎮 Piles! Server iniciado en http://0.0.0.0:3000
-🌐 Frontend disponible en http://0.0.0.0:3000/lobby.html
+🌐 Frontend disponible en http://0.0.0.0:3000/
 ```
 
-Prueba local: abre `http://localhost:3000/lobby.html` en el navegador.
+Prueba local: abre `http://localhost:3000/` en el navegador.
 
 ### 5. Instalar cloudflared para el túnel público
 
@@ -216,7 +221,7 @@ https://piles-abc123.trycloudflare.com
 ```
 
 Esa URL es la que le mandas a tu amigo. Accede a:
-- `https://piles-abc123.trycloudflare.com/lobby.html`
+- `https://piles-abc123.trycloudflare.com/`
 
 > **Nota**: El túnel gratis cambia de URL cada vez que lo reinicias. Para una URL permanente necesitas cuenta gratuita en cloudflare.com.
 
@@ -259,8 +264,8 @@ El `PORT` se pasa por entorno (`PORT=3010 pm2 start ...`); por defecto 3000.
 
 Independientemente de la opción elegida, prueba esto en el navegador:
 
-1. `https://tu-url/lobby.html` → debe cargar la interfaz
-2. En la consola del navegador: debe aparecer `✅ Conectado al servidor`
+1. `https://tu-url/` → debe cargar el menú en la mesa
+2. `https://tu-url/api/estado` → la versión y cuántas conexiones hay
 3. Crea un lobby → te debe dar un código
 4. Tu amigo abre la misma URL, ingresa el código → debe unirse
 

@@ -22,8 +22,13 @@
 /ratings.json
 /ratings.json.tmp
 
-# Herramientas de depuración (tools/): las grabaciones que bajan y sus capturas.
+# Herramientas de depuración (tools/): las grabaciones que bajan y sus capturas,
+# las sondas de usar y tirar (.tmp-*) y lo que dejan las pruebas si se lanzan sin carpeta.
 /tools/.cache/
+/tools/**/.tmp-*
+/tools/**/*.png
+/tools/**/*.webm
+/tools/browser/undefined.html
 
 # OS
 .DS_Store

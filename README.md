@@ -1,6 +1,6 @@
 # 🎮 Piles! — Juego de Cartas Multijugador
 
-Juego de cartas multijugador en tiempo real donde los jugadores compiten para completar 6 sets de 4 prendas idénticas. Backend en Rust (Axum + WebSockets), frontend estático (HTML/CSS/JS vanilla) servido por el mismo binario.
+Juego de cartas multijugador en tiempo real donde los jugadores compiten para completar 6 sets de 4 prendas idénticas. Backend en Rust (Axum + WebSockets); frontend en TypeScript estricto (el menú en la mesa dibujado con PixiJS) empaquetado con esbuild en `client/dist/piles.js` y servido por el mismo binario.
 
 ## 🚀 Características
 
@@ -9,7 +9,7 @@ Juego de cartas multijugador en tiempo real donde los jugadores compiten para co
 - ✅ Sistema de lobbies
 - ⏳ Puntuación persistente con PostgreSQL — diferido, ver `TODO.md`
 
-No hay base de datos: el servidor no tiene ninguna dependencia externa y el estado vive en memoria. Los resultados que se guardan van a Session Manager.
+No hay base de datos: el servidor no tiene ninguna dependencia externa y las salas y partidas viven en memoria. Lo único en disco es el Elo (`ratings.json`, en el directorio de trabajo) y las grabaciones (`recordings/`). Los resultados de quien vincula su cuenta van además a Session Manager.
 
 ## 📋 Requisitos previos
 
@@ -29,16 +29,21 @@ cd d:/2026-projects/piles-game
 cargo run --manifest-path server/Cargo.toml
 ```
 
-Servidor, WebSocket (`/ws`) y frontend quedan todos en `http://localhost:3000` — abre directamente `http://localhost:3000/lobby.html`. No hace falta un servidor HTTP aparte para el cliente.
+Servidor, WebSocket (`/ws`) y frontend quedan todos en `http://localhost:3000` — abre directamente `http://localhost:3000/`. No hace falta un servidor HTTP aparte para el cliente. (Las herramientas de `tools/` esperan el servidor local en el puerto 3077: ver `tools/README.md`.)
+
+Tras cambiar algo de `client/`: `pnpm check` y `pnpm build` en `tools/`, y commit de `client/dist/` (la CI falla si no coincide con la fuente).
 
 (`PORT` es configurable por variable de entorno; por defecto `3000`.)
 
 ## 🎯 Endpoints
 
 - `GET /health` — health check
-- `GET /api/qr/:lobby_code` — SVG con el QR de invitación de la sala
-- `GET /api/recordings` — lista las partidas grabadas
+- `GET /api/qr/:lobby_code/matriz` — el QR de invitación de la sala como matriz (el menú lo forma con cartas)
+- `GET /api/recordings` (`?n=`) — lista las partidas grabadas
 - `GET /api/recordings/:file` — devuelve una grabación (la usa `replay.html`)
+- `GET /api/estado` — resumen público de lo que hay en marcha (versión, conexiones, salas)
+- `GET /api/elo/:key` — el Elo de una clave, con su Top 3
+- `POST /api/elo/link` — pasar el Elo de un navegador a una cuenta de Session Manager
 - `GET /ws` — WebSocket del juego (lobbies, intercambios, QTE, verificación)
 - todo lo demás — estático, servido desde `client/`
 
@@ -55,11 +60,16 @@ piles-game/
 │   │   ├── websocket.rs # Conexión, lobby, QTE y verificación — el 60% del backend
 │   │   ├── bot.rs       # Jugador artificial que rellena huecos en la sala
 │   │   ├── record.rs    # Vuelca cada partida a recordings/*.jsonl
+│   │   ├── ratings.rs  elo.rs   # Elo (ratings.json) y su cálculo
+│   │   ├── chat.rs  taunts.rs   # Chat de la sala de espera (y limpieza de apodos); burlas
+│   │   ├── debug.rs     # /api/estado, versión, notas del cliente
 │   │   └── game/        # deck.rs, models.rs, lobby.rs, messages.rs
 │   └── Cargo.toml
 ├── client/                     # Frontend estático (lo sirve el propio binario)
-│   ├── lobby.html              # La página: HTML de la partida; carga dist/piles.js
+│   ├── index.html              # La página: menú y partida; carga dist/piles.js
+│   ├── lobby.html              # Solo redirige los enlaces viejos a /
 │   ├── lobby.css               # Estilos base de la partida
+│   ├── gestos.ts  gestos.css   # Botones que se deslizan para confirmar
 │   ├── juego/                  # La lógica en módulos ES, por dominio: red, sala, tablero,
 │   │                           #   toques, pelea…; index.ts es la entrada. TypeScript
 │   │                           #   estricto: `pnpm check` en tools/ (la CI también)
@@ -71,14 +81,18 @@ piles-game/
 │   │                           #   en tools/ y commit; la CI falla si no coincide con la fuente
 │   ├── i18n.js                 # Idiomas (es, en, zh): diccionarios y t(); ver tools/README.md
 │   ├── replay.html             # Reproduce una grabación de recordings/
-│   ├── index.html              # Redirección a /lobby.html
+│   ├── musica/                 # Las pistas .ogg (ver musica/README.md)
+│   ├── agapornis-ui/           # Diales de Elo, rangos y avisos (vendorizado)
+│   ├── sw.js  manifest.webmanifest  # PWA (instalable; el service worker es red primero)
 │   ├── cards.webp              # Hoja de sprites: 50 prendas × 4 colores + reverso
 │   └── qr-scanner*.min.js      # qr-scanner 1.4.2 (nimiq, MIT), vendorizado
 ├── recordings/                 # Partidas grabadas (.jsonl), servidas por /api/recordings
-├── tools/                      # `pnpm build` del cliente y arneses de prueba en Node: tap, take-race…
+├── tools/                      # `pnpm build` del cliente y pruebas: ver tools/README.md
+├── diseno/                     # Fuentes de los sprites (Blender) y notas del menú en la mesa
+├── musica/                     # La música en LMMS (.mmp) y su flujo (`nu tools/musica.nu`)
 ├── .env.example
 ├── DEPLOY.md                   # Entornos (producción/beta) y cómo desplegar
-├── arquitectura-piles.html     # Diagrama de arquitectura en ejecución (abrir en el navegador)
+├── LANZAMIENTO.md              # Qué falta para abrirlo a desconocidos
 └── TODO.md                     # Backlog real y priorizado — léelo antes que este README
 ```
 
@@ -96,7 +110,7 @@ http get http://localhost:3000/health   # → OK
 
 ## 🐛 Troubleshooting
 
-- **404 en `/lobby.html` o cualquier estático**: casi siempre significa que lanzaste el binario desde `server/` en vez de la raíz del repo — `ServeDir::new("client")` resuelve relativo al cwd.
+- **404 en `/` o cualquier estático**: casi siempre significa que lanzaste el binario desde `server/` en vez de la raíz del repo — `ServeDir::new("client")` resuelve relativo al cwd.
 - **El servidor no inicia**: verifica que el puerto 3000 esté disponible.
 - **Error de compilación de Rust**: `rustup update`, luego `cargo clean` y `cargo build`. En nu cada línea corre solo si la anterior fue bien, así que basta con ponerlas seguidas.
 

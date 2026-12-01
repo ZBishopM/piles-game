@@ -13,7 +13,7 @@ lo digo.
 
 ## 0. Antes de nada: esto cambia el juego, no solo su difusión
 
-En `MEMORY.md` y en las decisiones de este repo está escrito que Piles es **un
+En las decisiones de este repo está escrito que Piles es **un
 juego entre amigos y que por eso no hay anti-trampas**. Varias decisiones se
 tomaron encima de esa premisa.
 
