@@ -303,7 +303,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
 }
 #gameScreen.espectador #yourCards,
 #gameScreen.espectador #setNav,
-#gameScreen.espectador #flipBtn,
 #gameScreen.espectador #comboBox,
 #gameScreen.espectador #frenzyBtn,
 #gameScreen.espectador .section-head,
@@ -384,24 +383,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
     color: var(--text);
 }
 .hud-stripe.finished .hud-count { color: var(--success); }
-
-/* Botón voltear set */
-#flipBtn {
-    flex-shrink: 0;
-    padding: 7px 14px;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    background: var(--hover);
-    color: var(--text-muted);
-    font-size: 0.85rem;
-    font-weight: bold;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: all 0.2s;
-    margin-bottom: 6px;
-}
-#flipBtn:hover { background: var(--pressed); color: var(--text); }
-#flipBtn.is-flipped { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
 /* Overlay de verificación */
 #verifyOverlay {
@@ -1152,7 +1133,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
     #swapHint:empty { display: none; }
     /* Objetivos táctiles: 44 px es el mínimo cómodo con el pulgar. */
     .set-btn { min-height: 44px; padding: 10px 4px; }
-    #flipBtn { min-height: 44px; padding: 10px 12px; }
     /* La ✕ de quitar un bot es diminuta en ratón; con el pulgar hay
        que poder acertarla sin tocar la fila de al lado. */
     .kick-bot { width: 44px; height: 44px; }
@@ -1173,5 +1153,4 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
         box-shadow: 0 2px 6px rgba(0,0,0,0.4);
     }
     .set-btn:not(.active):hover { border-color: var(--border-strong); color: var(--text-faint); }
-    #flipBtn:not(.is-flipped):hover { background: var(--hover); color: var(--text-muted); }
 }

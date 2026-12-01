@@ -19,12 +19,12 @@ import * as cuenta from './cuenta.js';
 import * as medidor from './medidor.js';   // FPS y ping secretos: º / tres dedos
 import '../mesa/mesa.js';
 import '../partida/partida.js';
+import '../partida/pistas.js';
 
 // Los botones de lobby.html: data-accion="nombre" llama a esa función, sin argumentos.
 const acciones: Record<string, () => void> = {
     toggleMute: musica.toggleMute,
     fireFrenzy: tablero.fireFrenzy,
-    flipCurrentSet: () => toques.flipCurrentSet(),
     closeVerifyOverlay: verificacion.closeVerifyOverlay,
     returnToLobby: cuenta.returnToLobby,
     reconnect: red.reconnect,

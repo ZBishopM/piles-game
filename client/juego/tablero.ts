@@ -5,7 +5,7 @@ import type { CardInfo } from '../tipos/CardInfo';
 import type { PlayerProgress } from '../tipos/PlayerProgress';
 import { send } from './red.js';
 import { comboStep, playSfx } from './sonido.js';
-import { owesCard, updateOwingUi, resetSwapHintLater, updateSwapHint, switchSet, updateFlipBtn } from './toques.js';
+import { owesCard, updateOwingUi, resetSwapHintLater, updateSwapHint, switchSet } from './toques.js';
 import { checkAutoVerify } from './verificacion.js';
 
 export function buildSetNav() {
@@ -35,7 +35,6 @@ export function updateSetNav() {
     });
     // El "Set 3 / 6" de la cabecera se fue: los propios botones de set ya
     // marcan cuál está abierto, y era una línea de texto más ocupando alto.
-    updateFlipBtn();
     checkAutoVerify();
     emitir('updateSetNav');
 }

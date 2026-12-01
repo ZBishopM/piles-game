@@ -38,7 +38,22 @@ export {};   // es un módulo (lo importa juego/index.ts antes que nada)
         b.classList.remove('desliza-pista');
         void b.offsetWidth;
         b.classList.add('desliza-pista');    // menea el pomo: «arrástrame»
+        avisar(b);
     }, true);
+
+    // Las 3 primeras veces que un toque no basta, además se dice con palabras.
+    function avisar(b: HTMLButtonElement) {
+        let n = 0;
+        try { n = Number(localStorage.getItem('piles.desliza')) || 0; localStorage.setItem('piles.desliza', String(n + 1)); } catch { /* */ }
+        if (n >= 3 || document.querySelector('.desliza-aviso')) return;
+        const r = b.getBoundingClientRect(), e = document.createElement('div');
+        e.className = 'desliza-aviso';
+        e.textContent = t(b.classList.contains('desliza-mini') ? 'pista.mantener' : 'pista.desliza');
+        e.style.left = `${r.left + r.width / 2}px`;
+        e.style.top = `${r.top}px`;
+        document.body.append(e);
+        setTimeout(() => e.remove(), 1800);
+    }
 
     // ── Deslizar para desbloquear ───────────────────────────────────────────
     // Grupos de opciones: se elige deslizando por encima y soltando sobre una (o tocándola).

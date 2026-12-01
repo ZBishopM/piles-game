@@ -349,8 +349,6 @@ export function updateOwingUi() {
     document.getElementById('gameScreen')?.classList.toggle('owing', owing);
     const hint = document.getElementById('swapHint');
     if (hint) hint.textContent = owing ? OWING_HINT : DEFAULT_SWAP_HINT;
-    const flip = document.getElementById('flipBtn') as HTMLButtonElement | null;
-    if (flip) flip.disabled = owing;
     // Los botones de set se apagan mientras debes, para que se vea que no es
     // que no respondan: es que ahora solo se puede coger del centro.
     document.querySelectorAll<HTMLButtonElement>('.set-btn').forEach(b => { b.disabled = owing; });
@@ -414,16 +412,16 @@ export function flipCurrentSet(i = est.currentSetIndex) {
     send({ type: 'flip_set', set_index: i });
 }
 
-export function updateFlipBtn() {
-    const btn = document.getElementById('flipBtn');
-    if (!btn) return;
-    const flipped = est.myFlippedSets[est.currentSetIndex];
-    // Texto corto: ahora comparte línea con el título de la sección. La
-    // explicación completa va en el title, para no romper el layout.
-    btn.textContent = t(flipped ? 'game.hide' : 'game.flip');
-    btn.title = t(flipped ? 'game.hidetitle' : 'game.fliptitle');
-    btn.classList.toggle('is-flipped', flipped);
-}
+// Con teclado se revela (u oculta) el set que ves con ↓, la misma dirección que el gesto.
+// Sin botón: el que había, escondido para el ratón, no lo encontraba nadie.
+document.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' || e.repeat || est.soyEspectador || est.qteActive) return;
+    if (!document.getElementById('gameScreen')?.classList.contains('active')) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    e.preventDefault();
+    flipCurrentSet();
+});
 
 export function onSetFlipped(playerName: string, setIndex: number, cards: CardInfo[]) {
     const isFlipped = cards.length > 0;

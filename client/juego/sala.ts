@@ -8,7 +8,6 @@ import { buildSetNav, renderCenterCards, renderYourCards, renderPlayersProgress,
 import { playSfx } from './sonido.js';
 import { getTaunt } from './burlas.js';
 import { startMusic, stopMusic } from './musica.js';
-import { updateFlipBtn } from './toques.js';
 import { clearStun, closeQteOverlay } from './pelea.js';
 import { closeVerifyOverlay, clearMatchNotifications } from './verificacion.js';
 import { vistaActual, showScreen } from './cuenta.js';
@@ -429,7 +428,6 @@ export function onGameStart(msg: Msg<'game_start'>) {
     buildSetNav();
     renderCenterCards();
     renderYourCards();
-    updateFlipBtn();
     renderPlayersProgress(msg.players.map(n => ({ nickname: n, completed_sets: 0, finished: false, on_fire: false })));
 
     startMusic();
