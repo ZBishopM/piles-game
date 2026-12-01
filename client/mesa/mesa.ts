@@ -658,9 +658,10 @@ async function abrirVisor() {
 function pararVisor() { stopScanner(); X.visor = null; }
 // Tu Elo de verdad (el del perfil): /api/elo/:clave
 let miElo: { fun: number; glory: number; top3: { fun?: boolean; glory?: boolean } } = { fun: 1000, glory: 1000, top3: {} };
+let eloCargado = false;   // sin cargar, el 1000 de arriba no es tuyo: el asiento va sin dial
 async function cargarElo() {
-    try { const rec = await fetchElo(ratingKey() ?? ''); miElo = { fun: rec?.fun?.r ?? 1000, glory: rec?.glory?.r ?? 1000, top3: rec?.top3 ?? {} }; } catch { /* sin conexión: el inicial */ }
-    if (X.elo) X.elo[0] = { v: miElo.glory, pool: 'glory', top3: !!miElo.top3.glory };
+    try { const rec = await fetchElo(ratingKey() ?? ''); miElo = { fun: rec?.fun?.r ?? 1000, glory: rec?.glory?.r ?? 1000, top3: rec?.top3 ?? {} }; eloCargado = true; } catch { /* sin conexión: el último que se cargó */ }
+    if (X.elo) X.elo[0] = eloCargado ? { v: miElo.glory, pool: 'glory', top3: !!miElo.top3.glory } : null;
     if (pantalla === 'perfil') { PZ[0].dataset.k = ''; formas(); }
 }
 
@@ -777,11 +778,11 @@ function formas(p = pantalla) {
         pon3(2, w - M - 44, 12, 44, 40, `<button class="grande" data-act="mute" aria-label="${tl(est.sfxMuted ? 'game.unmute' : 'game.mute')}" aria-pressed="${est.sfxMuted}">${ico(est.sfxMuted ? 'mudo' : 'bocina')}</button>`, `mute:${est.sfxMuted}`);
     }
     if (p === 'crear') {
-        pon3(0, M, ZONA, col, 126, `<span class="rotulo">${T('Jugadores')}</span><div class="fila"><button data-act="menos" aria-label="−">${ico('menos')}</button>${tambor('jug', 2, 8, crearJug)}<button data-act="mas" aria-label="+">${ico('mas')}</button></div>`, 'jug');
+        pon3(0, M, ZONA, col, 126, `<span class="rotulo">${T('Jugadores')}</span><div class="fila"><button data-act="menos" aria-label="${T('Menos jugadores')}">${ico('menos')}</button>${tambor('jug', 2, 8, crearJug)}<button data-act="mas" aria-label="${T('Más jugadores')}">${ico('mas')}</button></div>`, 'jug');
         pon3(1, M, ZONA + 126 + SEP, col, 44, seg('privacidad', ['Pública', 'Privada'], lobbyIsPublic ? 'Pública' : 'Privada'), 'priv');
     }
     if (p === 'unirse') {
-        pon3(0, M, ZONA, col, 72, `<span class="rotulo">${T('Código')}</span><button class="grande" data-act="codigo"><span class="num">______</span></button>`, 'cod');
+        pon3(0, M, ZONA, col, 72, `<span class="rotulo">${T('Código')}</span><button class="grande" data-act="codigo" aria-label="${T('Código')}"><span class="num" aria-hidden="true">______</span></button>`, 'cod');
         pon3(1, M, ZONA + 72 + SEP, col, 44, `<button class="grande" data-act="escanear">${ico('camara')} ${T('Escanear QR')}</button>`, 'esc');
     }
     if (enSala && est.currentLobbyId && !(p === 'qr' && !an)) {
@@ -800,7 +801,7 @@ function formas(p = pantalla) {
             `<span class="rotulo">${T('Chat de la sala')}</span><div class="log" aria-live="polite"></div><button class="escribe" data-act="chat">${T('Escribe aquí :D')}</button>`, 'chat')) pintarChat();
         // El chip de la sala: su clasificación (FUN = con bots, GLORY = solo personas), el código y el QR
         const qw = an ? col : Math.min(162, w - 2 * M - R.cabw - SEP), pool = ultimaSala?.pool === 'fun' ? 'fun' : 'glory';
-        if (pon3(1, w - M - qw, FILA2, qw, 40, `<button class="grande" data-act="qr" aria-label="QR"><span class="pool" data-pool="${pool}" title="${T(pool === 'fun' ? 'For fun · con bots' : 'For glory · solo personas')}">${pool === 'fun' ? 'FUN' : 'GLORY'}</span><span class="cod"></span>${ico('qr')}</button>`, `codsala:${est.currentLobbyId}:${pool}`))
+        if (pon3(1, w - M - qw, FILA2, qw, 40, `<button class="grande" data-act="qr" aria-label="${T('Invitar')} · ${est.currentLobbyId}"><span class="pool" data-pool="${pool}" title="${T(pool === 'fun' ? 'For fun · con bots' : 'For glory · solo personas')}">${pool === 'fun' ? 'FUN' : 'GLORY'}</span><span class="cod"></span>${ico('qr')}</button>`, `codsala:${est.currentLobbyId}:${pool}`))
             PZ[1].querySelector('.cod')!.textContent = est.currentLobbyId;
     }
     if (p === 'perfil') {

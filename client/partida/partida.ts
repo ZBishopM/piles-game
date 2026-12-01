@@ -60,7 +60,14 @@ import { arrebato as manosArrebato, type Final } from './manos.js';
     });
 
     // ── Iconos en vez de emoji y de rótulos ───────────────────────────────────────
-    const pintarMute = () => { const b = document.getElementById('muteBtn'); if (b) b.innerHTML = ico(est.sfxMuted ? 'mudo' : 'altavoz'); };
+    // Con el SVG el botón pierde su nombre (era el emoji): va en aria-label, con su estado.
+    const pintarMute = () => {
+        const b = document.getElementById('muteBtn');
+        if (!b) return;
+        b.innerHTML = ico(est.sfxMuted ? 'mudo' : 'altavoz');
+        b.setAttribute('aria-label', t('game.mute'));
+        b.setAttribute('aria-pressed', String(est.sfxMuted));
+    };
     al('toggleMute', pintarMute);
     al('onGameStart', pintarMute);
     pintarMute();

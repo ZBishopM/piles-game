@@ -368,7 +368,12 @@ export function reconnect() {
     connectWs();
 }
 
-export function send(obj: ClientMessage) { est.ws!.send(JSON.stringify(obj)); }
+/** Al servidor. Sin socket abierto (conectando o caído) no se manda: antes, conectando,
+ *  lanzaba una excepción a media jugada. Caído ya se ve el aviso de reconexión. */
+export function send(obj: ClientMessage) {
+    if (est.ws?.readyState === WebSocket.OPEN) est.ws.send(JSON.stringify(obj));
+    else console.warn('[piles] sin conexión, no se manda', obj.type);
+}
 
 // ─── Mensajes del servidor ────────────────────────────────────────────────
 export function handleMsg(msg: ServerMessage) {

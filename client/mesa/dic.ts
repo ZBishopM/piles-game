@@ -18,6 +18,7 @@ export const DIC: Record<string, [string, string]> = {
     'Salir': ['Leave', '离开'],
     'VS bots': ['VS bots', '对战机器人'], 'Tres bots se sientan ya': ['Three bots sit down now', '马上坐下三个机器人'],
     'Seguir buscando': ['Keep searching', '继续寻找'], 'Esperar a personas': ['Wait for people', '等真人玩家'],
+    'Menos jugadores': ['Fewer players', '减少玩家'], 'Más jugadores': ['More players', '增加玩家'],
     // Los nombres de las burlas ya llegan traducidos (taunt.* de i18n.js)
     'Suena a quien llegue tarde a tu carta': ['Plays for whoever is late to your card', '谁晚一步抢你的牌，就对谁响起'],
     'Abrir sala': ['Open room', '开房间'], 'Con los jugadores y la privacidad de arriba': ['With the players and privacy above', '按上面的人数和隐私设置'],

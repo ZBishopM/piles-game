@@ -64,13 +64,16 @@ function askEloChoice({ title, text, a, b }: { title: string; text: string; a: s
  *  cuenta, o se queda el de la cuenta, según lo que haya y lo que elijas. */
 async function linkAccountElo(code: string) {
     if (!/^[A-Z2-9]{6,12}$/.test(code)) return;
-    let player;
+    let player, sinRed = false;
     try {
         const url = `${SM_BASE}/api/collections/piles_claims/records?perPage=1&filter=${encodeURIComponent(`code='${code}'`)}`;
         const res = await fetch(url);
-        player = (await res.json()).items?.[0]?.player;
-    } catch { /* abajo */ }
-    if (!player) return;   // código que no existe: el aviso del claim ya lo dirá
+        if (!res.ok) sinRed = true;
+        else player = (await res.json()).items?.[0]?.player;
+    } catch { sinRed = true; }
+    // La placa ya dice «vinculado» (el código queda guardado para los resultados): que se sepa
+    // si el Elo no se pudo pasar.
+    if (!player) { agToast({ kind: sinRed ? 'error' : 'warning', title: 'Elo', message: t(sinRed ? 'elo.err_read' : 'elo.no_code') }); return; }
 
     const account = `sm:${player}`;
     if (localStorage.getItem('piles_rating_key') === account) return;   // ya vinculado
