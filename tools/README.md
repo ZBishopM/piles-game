@@ -182,5 +182,4 @@ Español (base), inglés y chino simplificado, sin librerías ni peticiones nuev
 
 Los scripts `*-test.mjs` y `*-audit.mjs` sueltos en `tools/` son anteriores a esto y
 siguen valiendo: `node take-race-test.mjs ws://127.0.0.1:3077/ws` (igual `two-fights`,
-`giveup`, `spectator`). `tap-test.mjs` prueba `bindTap` sin servidor ni navegador: lo
-saca de `client/lobby.html`, así que si cambias la función se prueba la nueva.
+`giveup`, `spectator`).

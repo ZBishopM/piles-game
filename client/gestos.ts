@@ -57,9 +57,9 @@ export {};   // es un módulo (lo importa juego/index.ts antes que nada)
 
     // ── Deslizar para desbloquear ───────────────────────────────────────────
     // Grupos de opciones: se elige deslizando por encima y soltando sobre una (o tocándola).
-    const GRUPOS = '.seg-group, .lang-pick, #setNav, #specSetNav';
+    const GRUPOS = '#setNav, #specSetNav';
     // Botones de solo icono: no caben pomo y texto; se confirman manteniendo pulsado.
-    const esMini = (b: HTMLButtonElement) => b.matches('.profile-btn, #muteBtn') || [...(b.textContent ?? '').trim()].length <= 2;
+    const esMini = (b: HTMLButtonElement) => b.matches('#muteBtn') || [...(b.textContent ?? '').trim()].length <= 2;
 
     function convertir(b: HTMLButtonElement) {
         if (b.classList.contains('desliza') || b.hasAttribute('data-toque') || b.closest('[data-sin-gestos]')) return;

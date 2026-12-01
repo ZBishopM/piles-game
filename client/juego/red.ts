@@ -17,7 +17,7 @@ import { joinLobby, onEnteredLobby, extractLobbyCode, onSeatReplaced, onHello, e
 import { onSpectatorCards, onSpectatorState } from './espectador.js';
 import { updateSetNav, renderCenterCards, renderYourCards, renderPlayersProgress, ratingKey, applyBetaMode, markLanded, onPlayerDisconnected, onPlayerLeft, onWaitPoll, onWaitPollClosed, startDebtCountdown, onDebtForced, renderCombo, onFrenzyFired, flashCenter, initCardTilt } from './tablero.js';
 import { getTaunt } from './burlas.js';
-import { onSwapSuccess, onSwapFailed, owesCard, updateOwingUi, clearSelection, onSetFlipped } from './toques.js';
+import { onSwapSuccess, onSwapFailed, owesCard, updateOwingUi, onSetFlipped } from './toques.js';
 import { stunnedUntil, startStun, onSwapConflict, cerrarAvisoPelea, esMiPelea, onQteUpdate, onQteTiebreak, onQteResolved } from './pelea.js';
 import { openVerifyOverlay, revealVerifySet, onVerificationSuccess, onVerificationFailed, onGameOver } from './verificacion.js';
 import { onGameCancelled, showScreen } from './cuenta.js';
@@ -327,9 +327,7 @@ function connectWs() {
     };
 
     est.ws.onmessage = e => {
-        const msg = JSON.parse(e.data);
-        console.log('📨', msg.type, msg);
-        handleMsg(msg);
+        handleMsg(JSON.parse(e.data));
     };
 }
 
@@ -612,7 +610,6 @@ export function handleMsg(msg: ServerMessage) {
             }
             // Aviso en vez de alert(): no bloquea la pantalla ni la partida.
             agToast({ kind: 'error', message: srvText(msg, 'err') });
-            clearSelection();
             break;
     }
     emitir('handleMsg', msg);

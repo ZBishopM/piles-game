@@ -21,7 +21,6 @@ declare const PilesI18n: {
 declare const agToast: any;
 declare const agDial: any;
 declare const agRank: any;
-declare const agRankFx: any;
 declare const QrScanner: any;
 
 interface Window {

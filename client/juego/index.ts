@@ -21,7 +21,7 @@ import '../mesa/mesa.js';
 import '../partida/partida.js';
 import '../partida/pistas.js';
 
-// Los botones de lobby.html: data-accion="nombre" llama a esa función, sin argumentos.
+// Los botones de index.html: data-accion="nombre" llama a esa función, sin argumentos.
 const acciones: Record<string, () => void> = {
     toggleMute: musica.toggleMute,
     fireFrenzy: tablero.fireFrenzy,

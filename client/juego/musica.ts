@@ -159,7 +159,7 @@ async function cargar(ctx: AudioContext) {
 }
 
 /** Pide y arranca la música. Hay que llamarla desde un gesto del usuario (el navegador no deja sonar antes). */
-export function arrancarMusica() {
+function arrancarMusica() {
     if (arrancada || est.sfxMuted) return;       // en silencio no se descarga nada: se arranca al activar el sonido
     unlockAudio();
     const ctx = audioCtx;

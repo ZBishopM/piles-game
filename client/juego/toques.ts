@@ -1,36 +1,7 @@
-// ─── Toques ───────────────────────────────────────────────────────────────
-// Por qué no un `onclick` en cada carta, que es lo que había:
-//
-// Un `click` solo existe si el dedo baja Y sube sobre el MISMO elemento. El
-// centro se redibuja entero (`innerHTML = ''`) cada vez que otro jugador mueve
-// una carta, así que si ese redibujado cae entre que apoyas el dedo y lo
-// levantas —una ventana de milisegundos que con tres rivales pasa a todas
-// horas— la carta que estabas pulsando deja de existir y el toque se pierde sin
-// más. De ahí el "hay que darle dos veces" o "hay que apretar más fuerte". No
-// era el servidor: era el cliente borrando el botón que tenías debajo del dedo.
-//
-// Aquí escucha el contenedor, que no se redibuja nunca, y la carta se apunta al
-// bajar el dedo. Lo que haya pasado con el DOM mientras tanto da igual.
-//
-// Se dispara al BAJAR el dedo siempre que se pueda, que es lo que se siente
-// instantáneo. La excepción es cuando el contenedor puede desplazarse CON EL
-// DEDO: en móvil el centro tiene altura fija y scroll propio, y ahí disparar al
-// bajar convertiría cada intento de deslizar en una carta cogida sin querer. Se
-// mira en el momento, no una vez: el centro solo desborda cuando hay cartas de
-// sobra, así que la mayor parte del tiempo responde al bajar el dedo.
-//
-// Dos cosas que no se miraban y costaban toques (medido el 2026-09-30):
-// - Con RATÓN no hay gesto de scroll que confundir con un clic. Pero
-//   `scrollHeight > clientHeight` daba verdadero SIEMPRE en escritorio: las
-//   cartas giradas desbordan el contenedor unos 18 px aunque su overflow es
-//   `visible`. Resultado: en escritorio el clic esperaba a soltar el botón y se
-//   descartaba, en silencio, si te movías más de 12 px, tardabas más de 700 ms
-//   o el puntero salía del contenedor. Ahora el ratón siempre dispara al bajar.
-// - Desbordar no es poder desplazarse: hace falta además un `overflow-y` que
-//   lo permita (`auto`/`scroll`).
-//
-// Y lo que se descarta ya no es mudo: queda anotado (`tap_ignored`) para poder
-// saber, en la grabación, por qué un toque no llegó al servidor.
+// ─── Jugadas ──────────────────────────────────────────────────────────────
+// Los toques y arrastres de las cartas los recoge partida/partida.ts (en las filas, que no se
+// redibujan nunca: un onclick por carta se perdía si el centro se redibujaba con el dedo
+// encima). Aquí, lo que pasa al jugar: soltar, coger, cambiar y revelar sets.
 import { emitir } from './bus.js';
 import { est, opponentFlippedSets, qteBlockedCards, porId, type Msg, type Set6 } from './estado.js';
 import type { CardInfo } from '../tipos/CardInfo';
@@ -39,77 +10,6 @@ import { updateSetNav, renderCenterCards, renderYourCards, renderPlayersProgress
 import { playSfx } from './sonido.js';
 import { playTaunt } from './burlas.js';
 import { stunnedUntil, isStunned } from './pelea.js';
-
-const TAP_SLOP_PX = 12;      // más que esto, era un arrastre
-const TAP_MAX_MS = 700;      // más que esto, era mantener pulsado
-
-// `alSoltar`: el toque cuenta al soltar, si no se movió más de TAP_SLOP_PX. Lo usan TUS
-// cartas: sobre ellas ↓ / ↑ / ← → son gestos (revelar el set, cambiar de set: partida/partida.ts)
-// y, contando al bajar, cada gesto soltaba la carta donde empezaba. Las del centro siguen
-// contando al bajar: ahí se pelea por milisegundos.
-function bindTap(container: HTMLElement | null, handler: (tap: string, el: HTMLElement) => void, target = '?', { alSoltar = false } = {}) {
-    if (!container) {
-        // Sin esto el juego se queda mudo y sin decir por qué.
-        console.error('[piles] falta el contenedor de cartas: no habrá toques');
-        return;
-    }
-    let start: { tap: string; x: number; y: number; t: number; el: HTMLElement; fired: boolean; pointer: string } | null = null;
-
-    // ¿Puede desplazarse AHORA MISMO este contenedor? Solo entonces un gesto
-    // con el dedo puede ser un scroll y no un toque.
-    const canScroll = () => {
-        const oy = getComputedStyle(container).overflowY;
-        return (oy === 'auto' || oy === 'scroll')
-            && container.scrollHeight > container.clientHeight + 2;
-    };
-
-    const ignorado = (reason: string, s: { pointer: string; t: number }, extra = {}) => diag.note('tap_ignored', {
-        reason, target, pointer: s.pointer, ms: Date.now() - s.t, ...extra,
-    });
-
-    container.addEventListener('pointerdown', (e) => {
-        start = null;
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        const el = (e.target as Element).closest<HTMLElement>('[data-tap]');
-        if (!el || !container.contains(el)) return;
-        start = {
-            tap: el.dataset.tap!, x: e.clientX, y: e.clientY, t: Date.now(), el,
-            fired: false, pointer: e.pointerType,
-        };
-        // Confirmación inmediata, sin esperar al servidor: el toque se ve
-        // acusado aunque la respuesta tarde.
-        el.classList.add('tapped');
-
-        if (!alSoltar && (e.pointerType === 'mouse' || !canScroll())) {
-            start.fired = true;
-            handler(start.tap, el);
-        }
-    });
-
-    const cancel = (e?: Event) => {
-        if (start) {
-            start.el.classList.remove('tapped');
-            // Solo si aún no se había hecho: lo que ya se disparó al bajar no
-            // se perdió.
-            if (!start.fired) ignorado(e?.type === 'pointerleave' ? 'left' : 'cancel', start);
-        }
-        start = null;
-    };
-    container.addEventListener('pointercancel', cancel);
-    container.addEventListener('pointerleave', cancel);
-
-    container.addEventListener('pointerup', (e) => {
-        if (!start) return;
-        const s = start;
-        start = null;
-        s.el.classList.remove('tapped');
-        if (s.fired) return;          // ya se hizo al bajar el dedo
-        const dist = Math.round(Math.hypot(e.clientX - s.x, e.clientY - s.y));
-        if (dist > TAP_SLOP_PX) return ignorado('moved', s, { dist });
-        if (Date.now() - s.t > TAP_MAX_MS) return ignorado('slow', s, { dist });
-        handler(s.tap, s.el);
-    });
-}
 
 export function clearPending() {
     document.querySelectorAll('.card-pending')
@@ -126,13 +26,6 @@ function refuseTap(el: HTMLElement | null | undefined) {
     el.classList.add('refused');
     setTimeout(() => el.classList.remove('refused'), 300);
 }
-
-// Un espectador no juega. El servidor ya lo ignora; esto es para que la
-// interfaz no prometa algo que no va a pasar.
-bindTap(document.getElementById('centerCards'),
-        (v, el) => { if (!est.soyEspectador) onCenterCardClick(Number(v), el); }, 'center');
-bindTap(document.getElementById('yourCards'),
-        (v, el) => { if (!est.soyEspectador) onPlayerCardClick(Number(v), el); }, 'own', { alSoltar: true });
 
 // ─── Intercambio de cartas ────────────────────────────────────────────────
 // No hay intercambio 1↔1: tocar una carta tuya la suelta al centro, y tocar
@@ -317,8 +210,7 @@ export function onSwapFailed(msg: Partial<Msg<'swap_failed'>>) {
     if (!msg.reason) return;
     renderYourCards();
     renderCenterCards();
-    updateSwapHint(`⚠️ ${srvText(msg, 'swapfail')}`);
-    resetSwapHintLater(2500);
+    avisar(`⚠️ ${srvText(msg, 'swapfail')}`);
 }
 
 /** Primer hueco cuya carta cambió, comparando por id. El servidor manda los
@@ -347,8 +239,6 @@ export function owesCard() {
 export function updateOwingUi() {
     const owing = owesCard();
     document.getElementById('gameScreen')?.classList.toggle('owing', owing);
-    const hint = document.getElementById('swapHint');
-    if (hint) hint.textContent = owing ? OWING_HINT : DEFAULT_SWAP_HINT;
     // Los botones de set se apagan mientras debes, para que se vea que no es
     // que no respondan: es que ahora solo se puede coger del centro.
     document.querySelectorAll<HTMLButtonElement>('.set-btn').forEach(b => { b.disabled = owing; });
@@ -358,29 +248,9 @@ export function updateOwingUi() {
     if (!owing) clearDebtCountdown();
 }
 
-const DEFAULT_SWAP_HINT = t('swap.hint');
-const OWING_HINT = t('swap.owing');
-
-export function clearSelection() {
-    updateSwapHint(owesCard() ? OWING_HINT : DEFAULT_SWAP_HINT);
-}
-
-let swapHintResetTimer: ReturnType<typeof setTimeout> | null = null;
-
-/** Devuelve el hint a su texto por defecto tras un aviso temporal. */
-export function resetSwapHintLater(delayMs: number) {
-    if (swapHintResetTimer) clearTimeout(swapHintResetTimer);
-    swapHintResetTimer = setTimeout(() => {
-        swapHintResetTimer = null;
-        updateSwapHint(owesCard() ? OWING_HINT : DEFAULT_SWAP_HINT);
-    }, delayMs);
-}
-
-// Siempre como texto: algunos avisos llevan apodos de otros jugadores.
-export function updateSwapHint(texto: string) {
-    const el = porId('swapHint');
-    el.textContent = texto;
-    el.classList.toggle('selected', owesCard());
+/** Un aviso corto sobre tu mano (partida/pistas.ts lo pinta, como texto: puede llevar apodos). */
+export function avisar(texto: string, ms = 2500) {
+    emitir('aviso', texto, ms);
 }
 
 // ─── Cambio de set ────────────────────────────────────────────────────────
@@ -391,7 +261,6 @@ export function switchSet(index: number) {
     if (owesCard()) return;
     const antes = est.currentSetIndex;
     est.currentSetIndex = index;
-    clearSelection();
     send({ type: 'switch_set', set_index: index });
     // Una carta que aún vuela hacia tu mano iba al hueco del set de antes:
     // seguía volando encima del nuevo y rebotaba sobre una carta ajena.

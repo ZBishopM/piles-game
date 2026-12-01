@@ -5,7 +5,7 @@ import type { CardInfo } from '../tipos/CardInfo';
 import type { PlayerProgress } from '../tipos/PlayerProgress';
 import { send } from './red.js';
 import { comboStep, playSfx } from './sonido.js';
-import { owesCard, updateOwingUi, resetSwapHintLater, updateSwapHint, switchSet } from './toques.js';
+import { owesCard, updateOwingUi, avisar, switchSet } from './toques.js';
 import { checkAutoVerify } from './verificacion.js';
 
 export function buildSetNav() {
@@ -15,7 +15,7 @@ export function buildSetNav() {
         const btn = document.createElement('button');
         btn.className = 'set-btn' + (i === 0 ? ' active' : '');
         btn.dataset.idx = String(i);
-        btn.innerHTML = `${esc(t('set.n', { n: i + 1 }))}<span class="set-eye"></span>`;
+        btn.textContent = t('set.n', { n: i + 1 });
         btn.onclick = () => switchSet(i);
         nav.appendChild(btn);
     }
@@ -28,7 +28,6 @@ export function updateSetNav() {
         btn.className = 'set-btn'
             + (i === est.currentSetIndex ? ' active' : '')
             + (flipped ? ' flipped' : '');
-        btn.querySelector('.set-eye')!.textContent = flipped ? '👁' : '';
         // Se repinta aquí y no solo en updateOwingUi porque esta función
         // reescribe className en cada render y las dos tienen que coincidir.
         btn.disabled = owing;
@@ -123,7 +122,7 @@ export function renderCenterCards() {
             }
         }
         // El id va en el elemento, no en un closure: quien escucha es el
-        // contenedor, que sobrevive a los redibujados. Ver `bindTap`.
+        // contenedor, que sobrevive a los redibujados (partida/partida.ts).
         el.dataset.tap = String(card.id);
         div.appendChild(el);
     }
@@ -471,7 +470,7 @@ function clearGrace(nickname: string) {
 
 /** El aviso de `nickname` con un título y unas líneas de texto. Como texto, nunca
  *  como HTML: el servidor no filtra los apodos. Devuelve el aviso. */
-export function pintarAviso(nickname: string, titulo: string, lineas: [string, string?][]) {
+function pintarAviso(nickname: string, titulo: string, lineas: [string, string?][]) {
     const el = graceNotif(nickname);
     if (!el) return null;
     el.classList.remove('wait-poll');
@@ -608,8 +607,7 @@ export function clearDebtCountdown() {
 
 export function onDebtForced(card: CardInfo) {
     clearDebtCountdown();
-    updateSwapHint(t('debt.forced', { name: cardName(card.clothing_type, card.name) }));
-    resetSwapHintLater(2500);
+    avisar(t('debt.forced', { name: cardName(card.clothing_type, card.name) }));
     emitir('onDebtForced', card);
 }
 
@@ -696,7 +694,7 @@ export function resetCombo() {
  *  `coste` es lo que costará el SIGUIENTE, que sube medio punto cada vez que
  *  gastas uno. Se enseña en el título porque si no, la segunda vez el
  *  multiplicador parece atascarse antes de llegar arriba sin explicación. */
-export function updateFrenzyBtn(ready: boolean, coste?: number) {
+function updateFrenzyBtn(ready: boolean, coste?: number) {
     const btn = document.getElementById('frenzyBtn');
     if (!btn) return;
     if (coste) {
@@ -741,15 +739,9 @@ export function onFrenzyFired(msg: Msg<'frenzy_fired'>) {
         setTimeout(() => board.classList.remove('frenzy-flash'), 700);
     }
 
-    if (yoParé) {
-        updateSwapHint(t('frenzy.countered'));
-        resetSwapHintLater(2200);
-    } else if (!yoLoSolté && (msg.stunned || []).includes(est.currentNickname)) {
-        // El bloqueo ya se anuncia con su propia barra; aquí solo se dice de
-        // quién vino, que es lo que no se sabría.
-        updateSwapHint(t('frenzy.by', { nick: msg.player }));
-        resetSwapHintLater(2200);
-    }
+    if (yoParé) avisar(t('frenzy.countered'), 2200);
+    // El bloqueo ya se anuncia con su propia barra; aquí solo se dice de quién vino.
+    else if (!yoLoSolté && (msg.stunned || []).includes(est.currentNickname)) avisar(t('frenzy.by', { nick: msg.player }), 2200);
     emitir('onFrenzyFired', msg);
 }
 

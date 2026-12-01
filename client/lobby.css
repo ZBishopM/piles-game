@@ -41,18 +41,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
 #gameScreen.active { display: block; }
 
 
-/* Instrucción de swap */
-#swapHint {
-    background: var(--control);
-    border-radius: 8px;
-    padding: 8px 14px;
-    text-align: center;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    margin-bottom: 10px;
-}
-#swapHint.selected { background: var(--accent-soft); color: var(--accent); }
-
 /* Cartas del centro */
 .section-label {
     font-size: 0.75rem;
@@ -61,14 +49,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
     color: var(--text-faint);
     margin-bottom: 6px;
 }
-/* Título de sección con su acción al lado (Tus Sets + Revelar) */
-.section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-.section-head .section-label { margin-bottom: 0; }
 .card-row {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -185,25 +165,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
     inherits: false;
     initial-value: 0px;
 }
-/* Por la variable, no con un `transform` propio: las cartas del centro
-   van torcidas con `--throw-rot` y escribir aquí `transform` las
-   enderezaría de golpe al tocarlas. */
-.card.tapped {
-    --scale: 0.94;
-    filter: brightness(1.25);
-    transition: transform 0.04s ease-out, filter 0.04s ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-    .card.tapped { --scale: 1; }
-}
-/* Carta pintada por adelantado, antes de que conteste el servidor.
-   Se ve puesta pero sin asentar: si llegaste tarde se deshace sola. */
-.card.card-ghost { opacity: 0.55; }
-.card.card-ghost.ghost-out {
-    opacity: 0;
-    --scale: 0.8;
-    transition: opacity 0.16s ease-out, transform 0.16s ease-out;
-}
 /* Toque recibido pero jugada imposible. Sin esto es idéntico a que el
    toque se haya perdido, y se insiste — que es justo lo que hacía que
    pareciera que había que pulsar dos veces. */
@@ -304,9 +265,7 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
 #gameScreen.espectador #yourCards,
 #gameScreen.espectador #setNav,
 #gameScreen.espectador #comboBox,
-#gameScreen.espectador #frenzyBtn,
-#gameScreen.espectador .section-head,
-#gameScreen.espectador #swapHint { display: none; }
+#gameScreen.espectador #frenzyBtn { display: none; }
 #gameScreen.espectador .card { cursor: default; }
 #espectadorBanda { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 #espectadorBanda button {
@@ -403,30 +362,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
     max-width: 500px;
     width: 90%;
 }
-.verify-box h2 { text-align: center; margin: 0 0 20px; font-size: 1.1rem; color: var(--text-muted); }
-.verify-set-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 0.9rem;
-}
-.verify-set-row:last-of-type { border-bottom: none; }
-.verify-set-label { width: 52px; color: var(--text-faint); flex-shrink: 0; }
-.verify-cards { display: flex; gap: 4px; flex: 1; }
-.verify-card-mini {
-    display: inline-block;
-    width: 34px;
-    height: 52px;
-    border-radius: 4px;
-    background-color: #fff;
-    background-image: url("cards.webp");
-    background-repeat: no-repeat;
-    background-size: 1600% 1300%;
-    flex-shrink: 0;
-}
-.verify-icon { width: 28px; text-align: center; font-size: 1.1rem; flex-shrink: 0; }
 .verify-footer { text-align: center; margin-top: 20px; font-size: 1rem; min-height: 28px; }
 .verify-footer.success { color: var(--success); }
 .verify-footer.failure { color: var(--danger); }
@@ -532,23 +467,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
 @media (prefers-reduced-motion: reduce) {
     .qte-box h2.tie { animation: none; }
 }
-#qteClickBtn {
-    width: 100%;
-    padding: 20px;
-    font-size: 1.4rem;
-    font-weight: bold;
-    border: none;
-    border-radius: 12px;
-    background: #e74c3c;
-    color: white;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-    /* El overlay entero es lo que recibe el toque: si el botón también
-       lo recibiera, un toque encima contaría dos veces. */
-    pointer-events: none;
-}
-#qteOverlay.hit #qteClickBtn { background: #c0392b; }
 /* ── Ceder la carta ──
    Abajo del todo y pequeña: lejos del centro, que es donde están la
    vista y el pulgar mientras se machaca. */
@@ -1055,15 +973,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
 /* ── ELO ── El contador vive en agapornis-ui (dial.css / dial.js). */
 #eloDial { margin: 4px 0 18px; display: flex; justify-content: center; }
 #eloDial[hidden] { display: none; }
-#profileElo {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 20px;
-    margin: 8px 0 12px;
-    --ag-dial-size: 32px;
-}
-#profileEloNote { text-align: center; color: var(--text-faint); font-size: 0.8rem; margin-bottom: 18px; }
 .elo-choice {
     position: fixed;
     inset: 0;
@@ -1094,7 +1003,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
    táctiles. */
 @media (max-width: 768px) {
     #gameScreen { padding: 8px; }
-    #swapHint { padding: 6px 10px; margin-bottom: 8px; font-size: 0.78rem; }
     .section-label { font-size: 0.68rem; margin-bottom: 4px; }
     /* min-width en vw forzaba scroll horizontal en pantallas
        estrechas; el grid ya se reparte solo. */
@@ -1127,16 +1035,10 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
         overscroll-behavior: contain;
     }
     /* Lo de abajo no se encoge: son los objetivos que hay que acertar. */
-    .hud, .set-nav, #yourCards, .section-head,
+    .hud, .set-nav, #yourCards,
     #statusStrip { flex-shrink: 0; }
-    /* El cartel de ayuda solo ocupa sitio cuando dice algo. */
-    #swapHint:empty { display: none; }
     /* Objetivos táctiles: 44 px es el mínimo cómodo con el pulgar. */
     .set-btn { min-height: 44px; padding: 10px 4px; }
-    /* La ✕ de quitar un bot es diminuta en ratón; con el pulgar hay
-       que poder acertarla sin tocar la fila de al lado. */
-    .kick-bot { width: 44px; height: 44px; }
-    .kick-human { height: 44px; }
 }
 
 /* Sin puntero un :hover se queda pegado tras tocar: la carta se

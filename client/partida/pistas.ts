@@ -6,6 +6,7 @@
 //   · Primeras partidas, hasta tu primera jugada → cómo se suelta una carta.
 //   · Primeras partidas, tras tu primera jugada → «↓ revelar · ← → cambiar de set», unos segundos.
 //   · Verificación fallida → qué hacer con los sets que se volvieron a tapar.
+//   · avisar() (juego/toques.ts) → un aviso de unos segundos: por qué falló un intercambio, etc.
 import { al } from '../juego/bus.js';
 import { est } from '../juego/estado.js';
 import type { ServerMessage } from '../tipos/ServerMessage';
@@ -25,9 +26,11 @@ const guardarN = (n: number) => { try { localStorage.setItem('piles.pistas', Str
     let actual: string | null = null;
     let novato = false;          // esta partida aún enseña
     let jugo = false;            // ya hiciste alguna jugada en esta partida
+    let revelarPendiente = false; // toca enseñar cómo se revela en cuanto se pueda ver
     let revelarHasta = 0;        // hasta cuándo se ve la pista de revelar
     let terminada = false;
     let fallo = 0;               // hasta cuándo se ve el aviso de verificación fallida
+    let aviso: { texto: string; hasta: number } | null = null;   // toques.avisar(): fallo de intercambio, carta forzada…
     let reloj: ReturnType<typeof setTimeout> | undefined;
 
     function crear() {
@@ -65,19 +68,31 @@ const guardarN = (n: number) => { try { localStorage.setItem('piles.pistas', Str
     function elegir(): Pista | null {
         const pantalla = document.getElementById('gameScreen');
         if (!pantalla?.classList.contains('active') || est.soyEspectador || terminada || !est.allSets.length) return null;
-        if (document.getElementById('yourCards')?.classList.contains('en-tabla')) { revelarHasta = 0; return null; }   // ya lo hace
+        if (document.getElementById('yourCards')?.classList.contains('en-tabla')) { revelarHasta = 0; revelarPendiente = false; return null; }   // ya lo hace
+        if (aviso && Date.now() < aviso.hasta) return { clave: `aviso:${aviso.texto}`, texto: aviso.texto, gesto: null, sobre: 'mano' };
         if (owesCard()) return { clave: 'debe', texto: t('swap.owing'), gesto: 'toque', sobre: 'centro' };
         if (Date.now() < fallo) return { clave: 'fallo', texto: t('pista.fallo'), gesto: null, sobre: 'mano' };
+        // La pista de revelar cuenta sus segundos desde que se puede ver (no mientras debes carta)
+        if (revelarPendiente) { revelarPendiente = false; revelarHasta = Date.now() + DURA_REVELAR; programar(DURA_REVELAR); }
         if (Date.now() < revelarHasta) return { clave: 'revelar', texto: t('gest.sethint'), gesto: 'abajo', sobre: 'mano' };
         if (novato && !jugo) return { clave: 'inicio', texto: t('pista.inicio'), gesto: 'toque', sobre: 'mano' };
         return null;
     }
 
+    // Un solo reloj, para lo primero que caduque (aviso, fallo o revelar); al saltar se vuelve a mirar.
+    let proximo = Infinity;
     function programar(ms: number) {
+        const cuando = Date.now() + ms;
+        if (cuando >= proximo) return;
         clearTimeout(reloj);
-        reloj = setTimeout(revisar, ms + 20);
+        proximo = cuando;
+        reloj = setTimeout(() => { proximo = Infinity; revisar(); }, ms + 20);
     }
-    function revisar() { poner(elegir()); }
+    function revisar() {
+        poner(elegir());
+        // Lo que aún queda por caducar vuelve a programarse
+        for (const h of [aviso?.hasta ?? 0, fallo, revelarHasta]) if (h > Date.now()) programar(h - Date.now());
+    }
 
     // Cualquier cambio de tu mano, del centro o de set vuelve a mirar
     for (const ev of ['updateSetNav', 'renderCenterCards', 'switchSet']) al(ev, () => requestAnimationFrame(revisar));
@@ -85,7 +100,7 @@ const guardarN = (n: number) => { try { localStorage.setItem('piles.pistas', Str
     al('onGameStart', () => {
         // Una reconexión también trae game_start: la partida solo cuenta al salir de ella (abajo).
         novato = leerN() < PARTIDAS_CON_PISTAS;
-        jugo = false; revelarHasta = 0; terminada = false; fallo = 0;
+        jugo = false; revelarPendiente = false; revelarHasta = 0; terminada = false; fallo = 0; aviso = null;
         poner(null);
         setTimeout(revisar, 900);   // tras el reparto
     });
@@ -93,14 +108,17 @@ const guardarN = (n: number) => { try { localStorage.setItem('piles.pistas', Str
     al('antesDeMensaje', (msg: ServerMessage) => {
         if (msg?.type !== 'game_update' || msg.moved?.by !== est.currentNickname || jugo) return;
         jugo = true;
-        if (novato) { revelarHasta = Date.now() + DURA_REVELAR; programar(DURA_REVELAR); }
+        revelarPendiente = novato;
         requestAnimationFrame(revisar);
+    });
+    al('aviso', (texto: string, ms: number) => {
+        aviso = { texto, hasta: Date.now() + ms };
+        revisar();
     });
     al('onVerificationFailed', (nick: string) => {
         if (nick !== est.currentNickname) return;
         fallo = Date.now() + 5000;
         revisar();
-        programar(5000);
     });
     al('onVerificationSuccess', (nick: string) => { if (nick === est.currentNickname) { terminada = true; poner(null); } });
     al('showScreen', (id: string) => {

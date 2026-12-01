@@ -158,9 +158,6 @@ Pendientes encontrados en la revisión del 2026-09-16:
 Las herramientas viven en `tools/`, no en `client/`. El binario sirve `client/`
 entera, así que ahí dentro cualquiera se las podía descargar desde internet.
 
-`tools/tap-test.mjs` — `node tools/tap-test.mjs`. Saca `bindTap` del propio
-`lobby.html`, así que no se queda vieja: si cambia la función, prueba la nueva.
-
 `tools/giveup-test.mjs` — `node tools/giveup-test.mjs`, con el servidor levantado.
 Uno cede la carta mientras el otro machaca: la pelea tiene que cortarse al
 momento y no llegar a los 3 s del reloj.

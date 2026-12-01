@@ -15,7 +15,7 @@ import { vistaActual, showScreen } from './cuenta.js';
 
 /** Devuelve el nombre o null. Sin nombre no se entra en ninguna sala: la mesa
  *  hace temblar su campo (aviso 'sinNombre'). */
-export function requireNickname() {
+function requireNickname() {
     const nickname = miNombre();
     if (!nickname) { emitir('sinNombre'); return null; }
     localStorage.setItem('piles_nickname', nickname);

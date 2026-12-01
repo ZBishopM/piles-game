@@ -33,6 +33,8 @@ for (const [nombre, vp, mov] of [['movil', { width: 390, height: 844 }, true], [
   await p.locator('#yourCards .card[data-tap]').first().click({ force: true }); await espera(500);
   ok(/centro/i.test(await foto('2-debe')), 'debes: coge del centro');
   await p.locator('#centerCards .card[data-tap]').first().click({ force: true }); await espera(1200);
+  // Si un bot cogió antes esa carta, primero sale el aviso del fallo (2,5 s) y luego la pista
+  await p.waitForFunction(() => /revelar/.test(document.querySelector('#pista.ve .pista-texto')?.textContent ?? ''), null, { timeout: 4000 }).catch(() => {});
   ok(/revelar/.test(await foto('3-revelar')), 'tras la 1.ª jugada: cómo revelar');
   // Set completo solo en el cliente: la pista no debe enterarse
   await p.evaluate(() => { const s = juego.est.allSets[juego.est.currentSetIndex]; const t0 = s[0].clothing_type; s.forEach(c => { if (c) c.clothing_type = t0; }); juego.updateSetNav(); });
@@ -46,6 +48,11 @@ for (const [nombre, vp, mov] of [['movil', { width: 390, height: 844 }, true], [
   await foto('5-revelado');
   await p.keyboard.press('ArrowDown'); await espera(900);
   ok(!(await volteado()), 'tecla ↓ otra vez oculta');
+  // Un aviso (fallo de intercambio, carta forzada…) sale en la misma línea y se va solo
+  await p.evaluate(() => juego.avisar('⚠️ prueba', 1200)); await espera(200);
+  ok((await foto('6-aviso')) === '⚠️ prueba', 'avisar() se ve');
+  await espera(1400);
+  ok((await pista()) === '', 'el aviso se va solo');
   ok(!errores.length, `sin errores JS ${errores.join(' | ')}`);
   await ctx.close();
 }

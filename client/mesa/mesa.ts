@@ -1102,7 +1102,6 @@ setInterval(() => {
 // tras cambiar de idioma, sala recuperada tras F5…)
 document.body.classList.add('mesa');
 MENUS.perfil[1].nota = TAUNTS.find(b => b.id === getTaunt())?.name ?? tl('taunt.none');
-window.agText = window.agText ?? { up: tl('rank.up'), down: tl('rank.down') };
 repartir(MENUS.inicio);
 formas('inicio');
 ponPista();

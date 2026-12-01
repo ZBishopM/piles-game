@@ -228,18 +228,6 @@ export const escena = (() => {
     };
     const alfaDial = [0, 0, 0, 0];   // aparecer y esconderse en 300 ms, como el HTML (transition: opacity 300ms)
     let principal = true, quietos = false;   // quietos: sala en espera, nadie lanza
-    const RANGOS: Record<Pool, [string, string][]> = {
-        fun: [['Cartón', '#b89a6e'], ['Juguete', '#ffd23f'], ['Latón', '#d9c35a'], ['Caucho', '#8a8a8a'], ['Plástico', '#4fe3d3'],
-            ['Gominola', '#ff8ab8'], ['Dulce', '#ff6b7a'], ['Confeti', '#b794ff'], ['Payaso', '#ff7a70']],
-        glory: [['Hierro oxidado', '#b06a38'], ['Bronce', '#d9914d'], ['Plata', '#cdd5df'], ['Oro', '#f2cb5c'], ['Platino', '#bfe3ff'],
-            ['Diamante', '#8fc0ff'], ['Máster', '#ffe27a'], ['Gran máster', '#ffb8d2'], ['Top 3 global', '#ffe08a']],
-    };
-    const MINS: (number | null)[] = [null, 1001, 1100, 1200, 1300, 1400, 1500, 1600];   // los de agapornis-ui/rank.js
-    function rango(v: number, pool: Pool, top3 = false) {
-        let i = 0; for (let k = 1; k < MINS.length; k++) if (v >= MINS[k]!) i = k;
-        if (top3 && v >= 1600) i = 8;
-        return RANGOS[pool][i];
-    }
     // ponytail: Elo de ejemplo del top global; en Piles vendrá del mismo endpoint que los nombres
     const ELO_TOP: { v: number; pool: Pool; top3?: boolean }[] = [{ v: 1724, pool: 'glory', top3: true }, { v: 1688, pool: 'glory', top3: true }, { v: 1651, pool: 'glory', top3: true }, { v: 1604, pool: 'glory' }];
     X.elo = ELO_TOP.map(e => ({ ...e }));
@@ -791,7 +779,7 @@ export const escena = (() => {
             const q = { x: Math.cos(an) * r, z: Math.sin(an) * r * 0.8, rot: Math.random() * Math.PI, dorso };
             return { ...aPantalla(q.x, q.z), poner() { nuestras.push(q); nuestras = nuestras.slice(-6); } };
         },
-        X, ELO_TOP, RANGOS, MINS,
+        X, ELO_TOP,
         /** Una figura con cartas, vista desde arriba: matriz de booleanos (oscuro = true). */
         mosaico(matriz: boolean[][] | null, s = 0, huecos = false) {   // null: las cartas se van   // huecos: los false no llevan carta (letras); si no, carta clara (QR)
             if (!matriz) { if (X.mosaico) X.mosaico.salen = reloj; return; }

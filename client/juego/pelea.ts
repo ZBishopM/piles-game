@@ -148,7 +148,6 @@ export function onSwapConflict(players: string[], cardId: number, durationMs: nu
             scoresDiv.appendChild(div);
         });
 
-        porId('qteClickBtn').style.display = 'block';
         // Solo para quien pelea: el que mira no tiene nada que ceder.
         cancelGiveUpHold();
         const rendirse = giveUpBtn();
@@ -340,7 +339,6 @@ export function onQteResolved(winnerName: string, info?: Partial<Msg<'qte_resolv
         ? { card: est.qteContestedCard, index: est.qteContestedIndex }
         : null;
 
-    porId('qteClickBtn').style.display = 'none';
     // Se acabó la pelea: ya no hay nada que ceder.
     cancelGiveUpHold();
     const rendirse = giveUpBtn();
@@ -389,7 +387,6 @@ export function closeQteOverlay() {
     // Cerrar overlay de participante
     const overlay = porId('qteOverlay');
     overlay.classList.remove('active');
-    porId<HTMLButtonElement>('qteClickBtn').disabled = false;
     porId('qteCard').innerHTML = '';
     document.querySelectorAll('.qte-player-score').forEach(el => el.classList.remove('won', 'lost'));
     porId('qteBox').classList.remove('tie');

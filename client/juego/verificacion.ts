@@ -6,7 +6,7 @@ import type { EloChange } from '../tipos/EloChange';
 import type { RankingEntry } from '../tipos/RankingEntry';
 import { send } from './red.js';
 import { sinEmoji } from './espectador.js';
-import { applyCardSprite, cardName, REDUCED_MOTION, resetCombo } from './tablero.js';
+import { REDUCED_MOTION, resetCombo } from './tablero.js';
 import { playSfx } from './sonido.js';
 import { stopMusic } from './musica.js';
 import { qteNotifs } from './toques.js';
@@ -25,26 +25,11 @@ export function checkAutoVerify() {
 
 export function openVerifyOverlay(playerName: string) {
     if (playerName === est.currentNickname) {
-        // Mi verificación → overlay completo
-        const overlay = porId('verifyOverlay');
-        porId('verifyTitle').textContent = t('verify.mine');
+        // Mi verificación → overlay completo (las columnas de sets las pinta partida/partida.ts)
         porId('verifyFooter').textContent = '';
         porId('verifyFooter').className = 'verify-footer';
         porId('verifyCloseBtn').style.display = 'none';
-
-        const setsDiv = porId('verifySets');
-        setsDiv.innerHTML = '';
-        for (let i = 0; i < 6; i++) {
-            const row = document.createElement('div');
-            row.className = 'verify-set-row';
-            row.innerHTML = `
-                <span class="verify-set-label">${esc(t('set.n', { n: i + 1 }))}</span>
-                <div class="verify-cards" id="vcards-${i}"></div>
-                <span class="verify-icon" id="vicon-${i}">⏳</span>
-            `;
-            setsDiv.appendChild(row);
-        }
-        overlay.classList.add('active');
+        porId('verifyOverlay').classList.add('active');
     } else {
         // Verificación ajena → notificación pequeña en segundo plano
         const area = porId('verifyNotifications');
@@ -58,7 +43,7 @@ export function openVerifyOverlay(playerName: string) {
         notif.innerHTML = `
             <div class="vnotif-header"></div>
             <div class="vnotif-sets">
-                ${Array.from({length:6}, (_, i) => `<span id="vnotif-${esc(playerName)}-${i}" title="${esc(t('set.n', { n: i + 1 }))}">⏳</span>`).join('')}
+                ${Array.from({length:6}, (_, i) => `<span data-set="${i}" title="${esc(t('set.n', { n: i + 1 }))}">⏳</span>`).join('')}
             </div>
         `;
         notif.querySelector('.vnotif-header')!.textContent = t('verify.other', { nick: playerName });
@@ -69,27 +54,11 @@ export function openVerifyOverlay(playerName: string) {
 }
 
 export function revealVerifySet(playerName: string, setIndex: number, isValid: boolean, cards: CardInfo[]) {
-    const symbol = isValid ? '✅' : '❌';
-
-    if (playerName === est.currentNickname) {
-        // Actualizar mi overlay
-        const cardsDiv = document.getElementById(`vcards-${setIndex}`);
-        const icon = document.getElementById(`vicon-${setIndex}`);
-        if (cardsDiv) {
-            cardsDiv.innerHTML = '';
-            cards.forEach(card => {
-                const mini = document.createElement('span');
-                mini.className = 'verify-card-mini';
-                applyCardSprite(mini, card);
-                mini.title = cardName(card.clothing_type, card.name);
-                cardsDiv.appendChild(mini);
-            });
-        }
-        if (icon) icon.textContent = symbol;
-    } else {
-        // Actualizar notificación ajena
-        const icon = document.getElementById(`vnotif-${playerName}-${setIndex}`);
-        if (icon) icon.textContent = symbol;
+    // La mía la pinta partida/partida.ts; la ajena, su notificación (por data-set: un id con el
+    // apodo dentro fallaba con apodos que llevan & < > " ').
+    if (playerName !== est.currentNickname) {
+        const icon = otherVerifications.get(playerName)?.querySelector(`[data-set="${setIndex}"]`);
+        if (icon) icon.textContent = isValid ? '✅' : '❌';
     }
     emitir('revealVerifySet', playerName, setIndex, isValid, cards);
 }

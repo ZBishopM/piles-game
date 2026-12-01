@@ -78,7 +78,7 @@ type Tono = {
     duck?: boolean;
 };
 /** Una nota. `type` da el color, la envolvente da el golpe. */
-export function tone({ freq, dur = 0.12, type = 'triangle', gain = 0.18, slideTo = null, at = 0, eco = 0.2, lp = 0, duck }: Tono) {
+function tone({ freq, dur = 0.12, type = 'triangle', gain = 0.18, slideTo = null, at = 0, eco = 0.2, lp = 0, duck }: Tono) {
     if (!audioCtx || est.sfxMuted) return;
     const B = salida(audioCtx), t = audioCtx.currentTime + at;
     const osc = audioCtx.createOscillator();
@@ -126,7 +126,7 @@ function noise({ dur = 0.08, gain = 0.12, hp = 800, lp = 0, at = 0, eco = 0.15, 
 
 /** Pentatónica de re menor (re fa sol la do), la de la música. Grado 0 = re4. */
 const PENTA = [0, 3, 5, 7, 10];
-export const nota = (grado: number) => 293.66 * Math.pow(2, Math.floor(grado / 5) + PENTA[((grado % 5) + 5) % 5] / 12);
+const nota = (grado: number) => 293.66 * Math.pow(2, Math.floor(grado / 5) + PENTA[((grado % 5) + 5) % 5] / 12);
 const RE4 = nota(0), FA4 = nota(1), LA4 = nota(3), DO5 = nota(4), RE5 = nota(5), FA5 = nota(6), LA5 = nota(8), DO6 = nota(9), RE6 = nota(10), FA6 = nota(11), LA6 = nota(13);
 
 /** Escalón de la cadena: cada jugada encadenada suena más arriba.

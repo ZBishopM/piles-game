@@ -52,8 +52,7 @@ import { arrebato as manosArrebato, type Final } from './manos.js';
             if (!b.querySelector('.set-mini')) {
                 b.textContent = '';
                 const mini = document.createElement('i'); mini.className = 'set-mini';
-                const ojo = document.createElement('span'); ojo.className = 'set-eye';   // updateSetNav escribe aquí
-                b.append(mini, ojo);
+                b.append(mini);
             }
             const c = rev.get(i), mini = b.querySelector<HTMLElement>('.set-mini')!;
             if (c) applyCardSprite(mini, c); else mini.style.backgroundPosition = '';
@@ -427,8 +426,7 @@ import { arrebato as manosArrebato, type Final } from './manos.js';
     // Se juega AL SOLTAR: tu carta, con más de la mitad dentro del recuadro del centro; una del
     // centro, con más de la mitad fuera. Mientras está donde contaría, se ilumina (.casi). Un toque corto
     // hace lo de siempre. Sobre tu set: ← → cambia de set; ↓ es el revelado (abrirTablas, más abajo).
-    // Escucha en las filas, en captura, y no deja pasar el evento: bindTap (lobby.html) cogía
-    // al bajar el dedo y gestosSet (el gestos.js de antes) leía el mismo gesto; aquí manda uno solo.
+    // Escucha en las filas, en captura: es el único que lee los toques y gestos de las cartas.
     const TOQUE_MS = 250, TOQUE_PX = 12, LADO = 50;
     type Sostenida = { fila: string; el: HTMLElement | null; valor: number | null; x: number; y: number; t: number; id: number;
         hecho: boolean; zona: DOMRect; r0: DOMRect | null; modo?: 'tabla' | 'carta' };

@@ -142,7 +142,7 @@ export function claimSessionManagerResult(rankings: RankingEntry[]) {
     const mine = rankings.find(r => r.nickname === myNickname);
     if (!mine) return;
 
-    fetch('https://gamesessions.agapornis.app/api/piles/claim', {
+    fetch(`${SM_BASE}/api/piles/claim`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ code, placement: mine.position, points: mine.points }),
