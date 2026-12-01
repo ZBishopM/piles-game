@@ -17,8 +17,8 @@ serde_json = "1.0"
 # Utilities
 uuid = { version = "1.0", features = ["v4", "serde"] }
 rand = "0.8"
-# QR del lobby, renderizado a SVG en /api/qr/:lobby_code
-fast_qr = { version = "0.14", features = ["svg"] }
+# QR del lobby, como matriz en /api/qr/:lobby_code/matriz
+fast_qr = { version = "0.14", default-features = false }
 
 # Logging
 tracing = "0.1"

@@ -289,7 +289,7 @@ document.addEventListener('keydown', e => {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     e.preventDefault();
-    flipCurrentSet();
+    if (!owesCard() || est.pendingTake) flipCurrentSet();   // debiendo, el servidor lo ignora (la pista ya dice que cojas)
 });
 
 export function onSetFlipped(playerName: string, setIndex: number, cards: CardInfo[]) {

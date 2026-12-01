@@ -1,7 +1,7 @@
 // El menú en la mesa (diseno/menu-mesa/README.md): la escena de fondo, el diccionario y la
 // interfaz conectada al juego (client/juego/, por import y por el bus). Tras editar: pnpm build en tools/.
 import { al } from '../juego/bus.js';
-import { est, porId, type Msg } from '../juego/estado.js';
+import { est, porId, miNombre, type Msg } from '../juego/estado.js';
 import type { ServerMessage } from '../tipos/ServerMessage';
 import type { LobbyInfo } from '../tipos/LobbyInfo';
 import type { Difficulty } from '../tipos/Difficulty';
@@ -1079,11 +1079,11 @@ addEventListener('keydown', e => {
 });
 addEventListener('resize', () => { colocarMano(true); PZ.forEach(plegar); formas(); });
 
-// Tu nombre: este campo es el único (lobby.html lo lee con miNombre()); se guarda en piles_nickname
+// Tu nombre: este campo es el único (el juego lo lee con miNombre()); se guarda en piles_nickname
 try { nombre.value = localStorage.getItem('piles_nickname') || ''; } catch { /* sin storage */ }
 nombre.placeholder = tl('home.nameph');
 nombre.addEventListener('input', () => {
-    const v = nombre.value.trim();
+    const v = miNombre();
     try { if (v) localStorage.setItem('piles_nickname', v); } catch { /* */ }
 });
 nombre.addEventListener('keydown', e => e.stopPropagation());

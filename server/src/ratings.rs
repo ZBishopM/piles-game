@@ -118,13 +118,19 @@ impl Ratings {
         }
     }
 
+    /// El mapa, aunque un hilo haya entrado en pánico con él cogido (como el resto de candados
+    /// del servidor): con `unwrap` ese pánico dejaba el Elo roto para todas las partidas después.
+    fn mapa(&self) -> std::sync::MutexGuard<'_, HashMap<String, Record>> {
+        self.map.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     pub fn get(&self, key: &str) -> Option<Record> {
-        self.map.lock().unwrap().get(key).cloned()
+        self.mapa().get(key).cloned()
     }
 
     /// `(fun, glory)`: ¿está esta clave en el Top 3 de cada clasificación?
     pub fn top3_flags(&self, key: &str) -> (bool, bool) {
-        let map = self.map.lock().unwrap();
+        let map = self.mapa();
         (
             top3_of(&map, Pool::Fun).iter().any(|k| k == key),
             top3_of(&map, Pool::Glory).iter().any(|k| k == key),
@@ -139,7 +145,7 @@ impl Ratings {
     /// Con **un solo** candado y un solo `top3_of` para toda la sala: se llama
     /// en cada `lobby_update`, y `top3_flags` ordena el mapa entero por clave.
     pub fn lobby_view(&self, keys: &[Option<String>], pool: Pool) -> Vec<Option<(i32, bool)>> {
-        let map = self.map.lock().unwrap();
+        let map = self.mapa();
         let top = top3_of(&map, pool);
         keys.iter()
             .map(|k| k.as_ref().map(|k| {
@@ -157,7 +163,7 @@ impl Ratings {
             return Vec::new();
         }
         let pool = elo::pool(seats);
-        let mut map = self.map.lock().unwrap();
+        let mut map = self.mapa();
 
         let antes: Vec<i32> = seats.iter().map(|s| match (&s.bot, &s.key) {
             (Some(d), _) => elo::bot_rating(*d),
@@ -205,7 +211,7 @@ impl Ratings {
         if !account.starts_with("sm:") || !valid_key(account) {
             return Err("cuenta no válida");
         }
-        let mut map = self.map.lock().unwrap();
+        let mut map = self.mapa();
         let del_navegador = map.remove(anon);
         if keep_anon {
             if let Some(rec) = del_navegador.filter(Record::played) {

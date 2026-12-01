@@ -19,7 +19,12 @@ export function porId<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 
 /** Tu nombre: el campo de la mesa (#nombre). La mesa lo guarda en piles_nickname al escribir. */
-export const miNombre = () => (document.querySelector<HTMLInputElement>('#nombre')?.value ?? '').trim();
+/** El apodo como lo deja el servidor (chat::clean_nick): sin invisibles ni control, espacios
+ *  juntos, 20 caracteres y sin 🤖 delante. Tienen que coincidir: el cliente se reconoce por él. */
+export const limpiarNombre = (s: string) =>
+    [...s.replace(/[​-‏‪-‮⁠-⁤⁦-⁩﻿]/g, '').replace(/\s/g, ' ')
+        .replace(/\p{Cc}/gu, '').replace(/ +/g, ' ').trim()].slice(0, 20).join('').replace(/^[🤖 ]+/u, '').trimEnd();
+export const miNombre = () => limpiarNombre(document.querySelector<HTMLInputElement>('#nombre')?.value ?? '');
 
 interface Estado {
     ws: WebSocket | null;

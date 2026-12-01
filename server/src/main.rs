@@ -9,7 +9,6 @@ use std::net::SocketAddr;
 use tower_http::cors::{CorsLayer, Any};
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
-use tracing_subscriber;
 
 mod bot;
 mod chat;
@@ -59,7 +58,6 @@ async fn main() {
     // Configurar rutas
     let app = Router::new()
         .route("/health", get(health_check))
-        .route("/api/qr/:lobby_code", get(lobby_qr))
         .route("/api/qr/:lobby_code/matriz", get(lobby_qr_matriz))
         // Grabaciones. Bajo `/api/` porque es lo único que nginx reenvía al
         // servidor tanto en beta como en producción; los estáticos salen de
@@ -199,40 +197,10 @@ async fn link_elo(State(state): State<AppState>, axum::Json(req): axum::Json<Lin
     }
 }
 
-/// SVG con el QR de un lobby. Codifica el enlace de invitación completo,
-/// así que la cámara nativa del teléfono basta para entrar — no hace falta
-/// escanear desde dentro de la app.
-///
-/// El SVG lo genera el servidor entero; lo único variable es un código ya
-/// validado contra el alfabeto que lo genera, que no contiene `< > & " '`.
-/// Aun así el cliente lo carga con `<img>`, donde el navegador nunca ejecuta
-/// scripts incrustados, y la respuesta va con cabeceras que lo refuerzan.
-async fn lobby_qr(
-    State(state): State<AppState>,
-    Path(lobby_code): Path<String>,
-    headers: HeaderMap,
-) -> Response {
-    let qr = match qr_del_lobby(&state, &lobby_code, &headers).await {
-        Ok(qr) => qr,
-        Err(resp) => return resp,
-    };
-    let svg = fast_qr::convert::svg::SvgBuilder::default().to_str(&qr);
-
-    (
-        [
-            (header::CONTENT_TYPE, "image/svg+xml; charset=utf-8"),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-            (header::CONTENT_SECURITY_POLICY, "default-src 'none'"),
-            (header::CACHE_CONTROL, "no-store"),
-        ],
-        svg,
-    )
-        .into_response()
-}
-
-/// El mismo QR como matriz: `{"n": lado, "m": "0110…"}` (fila a fila, `1` =
-/// módulo oscuro). El menú de la mesa lo forma con cartas vistas desde arriba
-/// y necesita los módulos, no un dibujo.
+/// El QR de un lobby como matriz: `{"n": lado, "m": "0110…"}` (fila a fila, `1` =
+/// módulo oscuro). Codifica el enlace de invitación completo, así que la cámara
+/// del teléfono basta para entrar. El menú de la mesa lo forma con cartas vistas
+/// desde arriba y necesita los módulos, no un dibujo.
 async fn lobby_qr_matriz(
     State(state): State<AppState>,
     Path(lobby_code): Path<String>,

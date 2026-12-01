@@ -309,6 +309,7 @@ html[lang="zh-CN"] { --font-sans: "Geist", "PingFang SC", "Hiragino Sans GB", "M
         'rank.down': { es: '▼ Desciendes', en: '▼ Rank down', zh: '▼ 降段' },
         'toast.close': { es: 'Cerrar aviso', en: 'Dismiss', zh: '关闭提示' },
         'err.bad_message': { es: 'Mensaje inválido', en: 'Invalid message', zh: '消息无效' },
+        'err.bad_nick': { es: 'Ese nombre no vale: escribe otro', en: "That name won't work: pick another", zh: '这个名字不能用，换一个吧' },
         'err.kicked_wait': { es: 'Te echaron de esta sala. Podrás volver en {min} min.', en: 'You were kicked from this room. You can come back in {min} min.', zh: '你被踢出了这个房间，{min} 分钟后才能回来。' },
         'err.no_bots_now': { es: 'No se pueden añadir bots ahora', en: 'Bots cannot be added right now', zh: '现在不能添加机器人' },
         'err.lobby_not_found': { es: 'Lobby no encontrado', en: 'Room not found', zh: '找不到房间' },

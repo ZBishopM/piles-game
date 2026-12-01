@@ -10,7 +10,7 @@
 //   hace que pasaron: así queda lo que ocurrió DURANTE la caída.
 // - Límites: una por tipo cada 400 ms, 400 por partida, 60 en cola.
 import { emitir } from './bus.js';
-import { est, qteBlockedCards, PONG_TIMEOUT_MS, RECONNECT_MAX_DELAY, porId } from './estado.js';
+import { est, qteBlockedCards, PONG_TIMEOUT_MS, RECONNECT_MAX_DELAY, porId, limpiarNombre } from './estado.js';
 import type { ClientMessage } from '../tipos/ClientMessage';
 import type { ServerMessage } from '../tipos/ServerMessage';
 import { joinLobby, onEnteredLobby, extractLobbyCode, onSeatReplaced, onHello, enCola, onKicked, onLobbyUpdate, startCountdown, onCountdownCancelled, onGameStart } from './sala.js';
@@ -251,7 +251,7 @@ export function dropSeatLocally() {
 }
 
 function attemptRejoin() {
-    const nickname = (localStorage.getItem('piles_nickname') || '').trim();
+    const nickname = limpiarNombre(localStorage.getItem('piles_nickname') || '');
     if (!pendingRejoinCode || !nickname) { forgetLobby(); return; }
     est.currentNickname = nickname;
     est.rejoinInFlight = true;

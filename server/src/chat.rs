@@ -43,9 +43,29 @@ pub fn clean(raw: &str) -> Option<String> {
     Some(texto.chars().take(MAX_CHARS).collect())
 }
 
+/// Caracteres que cabe en un apodo (el campo del cliente tiene maxlength=20).
+pub const NICK_MAX: usize = 20;
+
+/// Un apodo limpio, o `None` si no queda nada: lo mismo que el chat, cortado a
+/// `NICK_MAX` y sin el 🤖 delante, que es la marca de los bots (`grab.nu` y el
+/// cliente los reconocen así).
+pub fn clean_nick(raw: &str) -> Option<String> {
+    let n: String = clean(raw)?.chars().take(NICK_MAX).collect();
+    let n = n.trim_start_matches(|c: char| c == '🤖' || c.is_whitespace()).trim_end();
+    (!n.is_empty()).then(|| n.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn apodos() {
+        assert_eq!(clean_nick("  Ana\u{202E}  ").as_deref(), Some("Ana"));
+        assert_eq!(clean_nick("🤖 Bot 1").as_deref(), Some("Bot 1"));
+        assert_eq!(clean_nick("\u{200B}\t"), None);
+        assert_eq!(clean_nick(&"x".repeat(50)).unwrap().chars().count(), NICK_MAX);
+    }
 
     #[test]
     fn trims_and_collapses_spaces() {

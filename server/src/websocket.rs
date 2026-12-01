@@ -103,8 +103,8 @@ pub struct AppState {
     pub started: Instant,
     /// Quién cogió qué carta hace un momento, para la burla de quien llega tarde.
     pub recent_takes: Arc<std::sync::Mutex<crate::taunts::Recent>>,
-    /// El último ping (ida y vuelta, ms) que mandó cada conexión. Lo usa la
-    /// pelea tardía: hasta cuándo no pudo ver alguien que una carta ya no estaba.
+    /// El último ping (ida y vuelta, ms) que mandó cada conexión. Solo para el log
+    /// de la pelea tardía (la decisión ya no lo usa).
     pub rtts: Arc<std::sync::Mutex<HashMap<Uuid, u32>>>,
 }
 
@@ -600,11 +600,16 @@ fn spawn_spectator_feed(state: &AppState, lobby_id: &str) {
 }
 
 /// Handler para el upgrade de WebSocket
+const MAX_MENSAJE: usize = 16 * 1024;
+
 pub async fn ws_handler(
     ws: WebSocketUpgrade,
     State(state): State<AppState>,
 ) -> Response {
-    ws.on_upgrade(|socket| handle_socket(socket, state))
+    // Ningún mensaje del cliente pasa de ~1 KB (las notas, el más grande, se cortan a 600 B
+    // de detalle): sin tope, axum acepta hasta 64 MB y los parsea antes de mirar nada.
+    ws.max_message_size(MAX_MENSAJE).max_frame_size(MAX_MENSAJE)
+        .on_upgrade(|socket| handle_socket(socket, state))
 }
 
 /// Maneja una conexión WebSocket individual
@@ -614,7 +619,7 @@ async fn handle_socket(socket: WebSocket, state: AppState) {
     let player_id = Uuid::new_v4();
     let mut current_lobby: Option<String> = None;
 
-    println!("🔌 Nuevo cliente WebSocket conectado: {}", player_id);
+    tracing::info!("🔌 Nuevo cliente WebSocket conectado: {}", player_id);
 
     // Crear canal para este jugador
     let (tx, mut rx) = mpsc::unbounded_channel::<ServerMessage>();
@@ -694,7 +699,7 @@ async fn handle_socket(socket: WebSocket, state: AppState) {
                         ).await;
                     }
                     Err(e) => {
-                        eprintln!("Error parseando mensaje: {}", e);
+                        tracing::warn!("mensaje que no se entiende de {}: {}", player_id, e);
                         let error_msg = ServerMessage::error("bad_message", &format!("Mensaje inválido: {}", e));
                         let _ = tx.send(error_msg);
                     }
@@ -1008,15 +1013,38 @@ pub(crate) async fn handle_client_message(
     // un mirón que volvía a "Crear sala" no creaba nada.
     // El chat también: quien espera plaza en la sala de espera puede escribir (el
     // manejador del chat ya lo rechaza en partida).
+    // Lo mismo para quien ya terminó (ganó su puesto) o está verificando: sus sets
+    // ya cuentan, y si siguiera soltando y cogiendo se llevaría cartas que otros
+    // necesitan. Solo las jugadas de la partida; salir, chatear, etc. sí.
+    let jugada = matches!(msg, ClientMessage::DropCard { .. } | ClientMessage::TakeCard { .. }
+        | ClientMessage::FlipSet { .. } | ClientMessage::SwitchSet { .. } | ClientMessage::Frenzy);
     if !matches!(msg, ClientMessage::Ping { .. } | ClientMessage::ListLobbies
         | ClientMessage::LeaveLobby | ClientMessage::CreateLobby { .. }
         | ClientMessage::QuickMatch { .. } | ClientMessage::JoinLobby { .. }
         | ClientMessage::Chat { .. } | ClientMessage::SetSpectator { .. })
     {
         if let Some(id) = current_lobby.as_deref() {
-            if state.lobby_manager.get_lobby(id).await
-                .is_some_and(|l| l.is_spectator(&player_id))
-            {
+            if state.lobby_manager.get_lobby(id).await.is_some_and(|l| {
+                l.is_spectator(&player_id)
+                    || (jugada && l.game_state.as_ref()
+                        .and_then(|g| g.players.iter().find(|p| p.id == player_id))
+                        .is_some_and(|p| p.finished_position.is_some() || p.is_verifying))
+            }) {
+                return;
+            }
+        }
+    }
+
+    // El apodo es la identidad en la sala (Elo, peleas, verificación): se limpia
+    // como el chat (sin caracteres de control ni de dirección, máx. 20) antes de usarlo.
+    let mut msg = msg;
+    if let ClientMessage::CreateLobby { nickname, .. } | ClientMessage::QuickMatch { nickname, .. }
+        | ClientMessage::JoinLobby { nickname, .. } = &mut msg
+    {
+        match crate::chat::clean_nick(nickname) {
+            Some(n) => *nickname = n,
+            None => {
+                state.send_to_player(&player_id, ServerMessage::error("bad_nick", "Ese nombre no vale: escribe otro")).await;
                 return;
             }
         }
@@ -1738,7 +1766,9 @@ pub(crate) async fn handle_client_message(
                             return;
                         }
 
-                        // Alternar el estado del set
+                        // Alternar el estado del set. A propósito NO se mira si está completo:
+                        // revelar es decisión del jugador, y equivocarse es parte del juego (lo
+                        // castiga la verificación, que sí mira las cartas).
                         let new_flipped = !game_state.players[player_idx].flipped_sets[set_index];
                         game_state.players[player_idx].flipped_sets[set_index] = new_flipped;
 
@@ -1753,10 +1783,10 @@ pub(crate) async fn handle_client_message(
                             vec![]
                         };
 
-                        (player_nickname, new_flipped, cards)
+                        (player_nickname, cards)
                     };
 
-                    let (player_nickname, _is_flipped, cards) = flip_data;
+                    let (player_nickname, cards) = flip_data;
                     let lobby_id_owned = lobby_id.clone();
 
                     lobby.save().await;
@@ -2064,13 +2094,8 @@ async fn run_verification(
     for set_idx in 0..6 {
         sleep(Duration::from_millis(1000)).await;
 
-        // Un set con un hueco sin tapar no puede ser válido.
         let set = sets[set_idx];
-        let is_valid = match set[0] {
-            Some(first) => set.iter()
-                .all(|slot| matches!(slot, Some(c) if c.clothing_type == first.clothing_type)),
-            None => false,
-        };
+        let is_valid = crate::game::models::set_completo(&set);
         let cards: Vec<CardInfo> = set.iter().filter_map(|slot| slot.map(CardInfo::from)).collect();
 
         state.broadcast_to_lobby(&lobby_id, ServerMessage::SetVerificationResult {
@@ -2408,9 +2433,6 @@ async fn clear_intents_for(state: &AppState, lobby_id: &str, player_id: &Uuid) {
     }
 }
 
-/// Mete al jugador en una sala recién creada y le confirma. Lo comparten
-/// `CreateLobby` y `QuickMatch`, que hacen exactamente lo mismo una vez que la
-/// sala existe.
 /// Apunta de quién es el Elo de este jugador. Una clave mal formada se ignora:
 /// se juega igual, sin Elo.
 async fn remember_rating_key(state: &AppState, lobby_id: &str, player_id: Uuid, key: Option<String>) {
@@ -2442,6 +2464,9 @@ async fn send_seat_token(state: &AppState, lobby: &crate::game::Lobby, player_id
     }).await;
 }
 
+/// Mete al jugador en una sala recién creada y le confirma. Lo comparten
+/// `CreateLobby` y `QuickMatch`, que hacen exactamente lo mismo una vez que la
+/// sala existe.
 async fn enter_new_lobby(
     state: &AppState,
     player_id: Uuid,
@@ -3117,7 +3142,7 @@ fn break_combo(
 ///
 /// Aparte para poder probarlo: el resto de la resolución vive dentro de una
 /// función async con sockets de por medio, y estas tres reglas —ceder pierde,
-/// los clicks deciden el resto, el empate va para el primero— son justo las que
+/// los clicks deciden el resto, el empate es `Tie` (muerte súbita, ver `needs_tiebreak`)— son justo las que
 /// no pueden salir mal en silencio.
 fn decide_fight(
     qte: &crate::game::QteState,
@@ -3762,6 +3787,47 @@ mod cuenta_atras_tests {
 
     async fn status(state: &AppState, id: &str) -> LobbyStatus {
         state.lobby_manager.get_lobby(id).await.unwrap().status
+    }
+
+    /// Quien ya ganó su puesto (o está verificando) no puede seguir moviendo cartas:
+    /// se llevaría las que otros necesitan. Los demás juegan igual.
+    #[tokio::test]
+    async fn who_finished_or_is_verifying_cannot_play_on() {
+        let (state, id, a, b) = sala().await;
+        listo(&state, &id, a, true).await;
+        let CountdownChange::Opened(n) = listo(&state, &id, b, true).await else { panic!("no se abrió") };
+        run_countdown(state.clone(), id.clone(), n, Duration::from_millis(1)).await;
+        state.lobby_manager.mutate(&id, |l| {
+            let gs = l.game_state.as_mut().unwrap();
+            gs.find_player_mut(&a).unwrap().finished_position = Some(1);
+        }).await;
+        let debe = |who: Uuid| { let state = state.clone(); let id = id.clone(); async move {
+            state.lobby_manager.get_lobby(&id).await.unwrap().game_state.unwrap()
+                .players.iter().find(|p| p.id == who).unwrap().owed_slot
+        }};
+        for who in [a, b] {
+            let mut sala = Some(id.clone());
+            handle_client_message(ClientMessage::DropCard { my_card_index: 0 }, who, &mut sala, &state).await;
+        }
+        assert_eq!(debe(a).await, None, "Ana ya terminó: no suelta");
+        assert!(debe(b).await.is_some(), "Beto sigue jugando: suelta");
+
+        // Verificando, tampoco. Antes se le salda la deuda: debiendo, voltear ya se ignora.
+        let volteado = |verificando: bool| { let state = state.clone(); let id = id.clone(); async move {
+            state.lobby_manager.mutate(&id, |l| {
+                let p = l.game_state.as_mut().unwrap().find_player_mut(&b).unwrap();
+                if let Some((s, c)) = p.owed_slot.take() { p.sets[s][c] = Some(crate::game::models::Card::new(999, 0)); }
+                p.owed_since = None;
+                p.is_verifying = verificando;
+                p.flipped_sets = [false; 6];
+            }).await;
+            let mut sala = Some(id.clone());
+            handle_client_message(ClientMessage::FlipSet { set_index: 2 }, b, &mut sala, &state).await;
+            state.lobby_manager.get_lobby(&id).await.unwrap().game_state.unwrap()
+                .players.iter().find(|p| p.id == b).unwrap().flipped_sets[2]
+        }};
+        assert!(!volteado(true).await, "verificando: no voltea");
+        assert!(volteado(false).await, "sin verificar: voltea (la prueba de arriba no es por otra causa)");
     }
 
     #[tokio::test]

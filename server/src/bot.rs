@@ -98,6 +98,9 @@ const STALE_TABLE: Duration = Duration::from_secs(4);
 /// bots difíciles, sin esto la mesa es una pelea detrás de otra y casi no se
 /// llega a jugar.
 const FIGHT_COOLDOWN: Duration = Duration::from_secs(6);
+/// Lo más que dura una pelea: 3 s más 3 rondas de 1 s (QTE_MS, SUDDEN_MS y MAX_TIEBREAKS
+/// en websocket.rs), con margen.
+const PELEA_MAX: Duration = Duration::from_secs(10);
 
 /// Lo que el bot sabe del tablero. Solo lo que le han mandado a él, igual que
 /// un cliente: no mira el estado del servidor para decidir sus jugadas.
@@ -109,7 +112,10 @@ struct Bot {
     current_set: usize,
     playing: bool,
     stunned_until: Option<Instant>,
-    fighting: bool,
+    /// La carta por la que pelea ahora, y desde cuándo. `QteResolved` se difunde a toda la
+    /// sala: con un `bool`, el fin de la pelea de otros dos le daba la suya por acabada.
+    /// El reloj, por si su pelea se deshace sin resultado (ver `en_pelea`).
+    fighting: Option<(u32, Instant)>,
     /// Última carta por la que ya decidió si peleaba. El dado se tira una vez
     /// por carta, no una vez por comprobación.
     last_intent: Option<u32>,
@@ -254,9 +260,15 @@ impl Bot {
             })
     }
 
+    /// ¿Sigue peleando? Una pelea dura como mucho unos segundos más las rondas de muerte
+    /// súbita; si su `QteResolved` no llega (la pelea se deshizo), pasado `PELEA_MAX` vuelve a jugar.
+    fn en_pelea(&self) -> bool {
+        self.fighting.is_some_and(|(_, desde)| desde.elapsed() < PELEA_MAX)
+    }
+
     /// Qué hacer ahora. `None` = esperar.
     fn decide(&mut self, rng: &mut impl Rng) -> Option<ClientMessage> {
-        if !self.playing || self.stunned() || self.fighting {
+        if !self.playing || self.stunned() || self.en_pelea() {
             return None;
         }
 
@@ -453,7 +465,7 @@ impl Bot {
     /// simple. No es el reparto: las cuartas copias quedan muertas en los sets
     /// que el bot no toca nunca. Ver TODO.md.
     fn force_drop(&self, rng: &mut impl Rng) -> Option<ClientMessage> {
-        if !self.playing || self.stunned() || self.fighting || self.owes() {
+        if !self.playing || self.stunned() || self.en_pelea() || self.owes() {
             return None;
         }
         let target = self.best_set()?;
@@ -489,7 +501,7 @@ mod tests {
             current_set: 0,
             playing: true,
             stunned_until: None,
-            fighting: false,
+            fighting: None,
             last_intent: None,
             flipped: [false; 6],
             verification_sent: false,
@@ -1044,7 +1056,6 @@ pub async fn remove_bot(state: &AppState, lobby_id: &str, bot_id: Uuid) {
     state.connections.write().await.remove(&bot_id);
 }
 
-/// El bucle del bot: escucha, piensa, actúa.
 /// ¿Hay alguna persona conectada en la sala del bot? Sin sala, sí (no hay nada que esperar).
 async fn alguien_juega(state: &AppState, lobby: &Option<String>) -> bool {
     match lobby {
@@ -1053,6 +1064,7 @@ async fn alguien_juega(state: &AppState, lobby: &Option<String>) -> bool {
     }
 }
 
+/// El bucle del bot: escucha, piensa, actúa.
 async fn run(
     state: AppState,
     id: Uuid,
@@ -1068,7 +1080,7 @@ async fn run(
         current_set: 0,
         playing: false,
         stunned_until: None,
-        fighting: false,
+        fighting: None,
         last_intent: None,
         flipped: [false; 6],
         verification_sent: false,
@@ -1197,7 +1209,7 @@ async fn apply(
             bot.center_changed_at = Instant::now();
             bot.current_set = current_set;
             bot.playing = true;
-            bot.fighting = false;
+            bot.fighting = None;
             bot.stunned_until = None;
             bot.flipped = [false; 6];
             bot.verification_sent = false;
@@ -1248,7 +1260,7 @@ async fn apply(
         ServerMessage::Stunned { ms } => {
             bot.stunned_until = Some(Instant::now() + Duration::from_millis(ms));
         }
-        ServerMessage::SwapConflict { players, .. } => {
+        ServerMessage::SwapConflict { players, card_id, .. } => {
             // Solo pelea si es suya. El nickname es lo único que identifica a
             // los participantes en este mensaje.
             let mine = current_lobby
@@ -1256,20 +1268,20 @@ async fn apply(
                 .map(|lid| (lid.to_string(), players.clone()));
             if let Some((lid, names)) = mine {
                 if bot_is_in(state, &lid, bot.id, &names).await {
-                    bot.fighting = true;
+                    bot.fighting = Some((card_id, Instant::now()));
                     tokio::spawn(spam_clicks(state.clone(), bot.id, lid, bot.knobs.click));
                 }
             }
         }
-        ServerMessage::QteResolved { .. } => {
-            bot.fighting = false;
+        ServerMessage::QteResolved { card_id, .. } if bot.fighting.is_some_and(|(c, _)| c == card_id) => {
+            bot.fighting = None;
             bot.calm_until = Some(Instant::now() + FIGHT_COOLDOWN);
         }
         ServerMessage::GameOver { .. } | ServerMessage::GameCancelled { .. } => {
             bot.playing = false;
             bot.sets.clear();
             bot.center.clear();
-            bot.fighting = false;
+            bot.fighting = None;
             bot.stunned_until = None;
         }
         _ => {}
@@ -1335,7 +1347,7 @@ async fn spam_clicks(state: AppState, bot_id: Uuid, lobby_id: String, base: Dura
 /// qué dentro de la ventana de 300 ms. Entrar ahí dentro produce una pelea por
 /// el mismo camino que usan dos personas: no hace falta protocolo nuevo.
 async fn try_contest(state: &AppState, bot: &mut Bot, current_lobby: &mut Option<String>) -> bool {
-    if !bot.playing || bot.stunned() || bot.fighting {
+    if !bot.playing || bot.stunned() || bot.en_pelea() {
         return false;
     }
     // Recién salido de una pelea: se deja jugar un rato antes de buscar otra.

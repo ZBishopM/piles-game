@@ -103,6 +103,13 @@ pub fn get_clothing_name(clothing_type: u8) -> &'static str {
         .unwrap_or(&"Desconocida")
 }
 
+/// ¿Las 4 cartas son de la misma prenda? Un set con un hueco libre no puede estar completo,
+/// por muy iguales que sean las otras tres. Lo usa la verificación (sobre su copia de los sets).
+pub fn set_completo(set: &[Option<Card>; 4]) -> bool {
+    let Some(first) = set[0] else { return false };
+    set.iter().all(|slot| matches!(slot, Some(c) if c.clothing_type == first.clothing_type))
+}
+
 /// Estado de un jugador individual
 #[derive(Debug, Clone)]
 pub struct PlayerState {
@@ -117,7 +124,7 @@ pub struct PlayerState {
     pub flipped_sets: [bool; 6],
     /// Si está en proceso de verificación
     pub is_verifying: bool,
-    /// Posición final (1, 2, o 3)
+    /// Puesto al verificar bien (1…n); `None` mientras sigue jugando
     pub finished_position: Option<u8>,
     /// Hueco que quedó libre al soltar una carta, `(set, carta)`. Mientras
     /// haya deuda no se puede soltar otra, ni intercambiar, ni mostrar sets:
@@ -378,11 +385,7 @@ impl PlayerState {
             return false;
         }
 
-        // Un set con un hueco libre no puede estar completo, por muy iguales
-        // que sean las otras tres.
-        let set = &self.sets[set_index];
-        let Some(first) = set[0] else { return false };
-        set.iter().all(|slot| matches!(slot, Some(c) if c.clothing_type == first.clothing_type))
+        set_completo(&self.sets[set_index])
     }
 
     /// Cuenta cuántos sets están completos

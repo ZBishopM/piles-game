@@ -1047,17 +1047,19 @@ impl LobbyManager {
     /// Crea un nuevo lobby
     pub async fn create_lobby(&self, max_players: u8, is_public: bool) -> String {
         self.reap_stale_lobbies().await;
-        let lobby_id = Self::generate_lobby_id();
+        let mut lobbies = self.lobbies.write().await;
+        // Un código repetido pisaría una sala viva: se saca otro hasta dar con uno libre.
+        let lobby_id = loop {
+            let id = Self::generate_lobby_id();
+            if !lobbies.contains_key(&id) { break id; }
+        };
         let mut lobby = Lobby::new(lobby_id.clone(), max_players);
         lobby.is_public = is_public;
-
-        let mut lobbies = self.lobbies.write().await;
         lobbies.insert(lobby_id.clone(), lobby);
 
         lobby_id
     }
 
-    /// Obtiene un lobby por su ID
     /// ¿Queda alguna persona sentada y conectada? Sin clonar la sala: lo
     /// preguntan los bots en cada tic.
     pub async fn hay_persona_conectada(&self, lobby_id: &str) -> bool {
@@ -1066,6 +1068,7 @@ impl LobbyManager {
             .is_some_and(|l| l.players.iter().any(|p| !p.is_bot && p.disconnected_at.is_none()))
     }
 
+    /// Una copia de la sala (clonada entera: para mirar un dato, mejor una consulta propia).
     pub async fn get_lobby(&self, lobby_id: &str) -> Option<Lobby> {
         let lobbies = self.lobbies.read().await;
         lobbies.get(lobby_id).cloned()

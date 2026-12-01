@@ -103,7 +103,7 @@ export async function empezar(a, b) {
 }
 
 /** ¿Existe la sala? (el QR solo se genera si existe) */
-export const existe = async code => (await fetch(`${base}/api/qr/${code}`)).status === 200;
+export const existe = async code => (await fetch(`${base}/api/qr/${code}/matriz`)).status === 200;
 
 export async function grabaciones(n = 5) {
   return (await fetch(`${base}/api/recordings?n=${n}`)).json();
