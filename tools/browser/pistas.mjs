@@ -26,15 +26,21 @@ for (const [nombre, vp, mov] of [['movil', { width: 390, height: 844 }, true], [
   await p.waitForFunction(() => document.getElementById('gameScreen').classList.contains('active'), null, { timeout: 20000 });
   await espera(2500);
   const pista = () => p.evaluate(() => document.querySelector('#pista.ve .pista-texto')?.textContent ?? '');
-  const foto = async n => { await p.screenshot({ path: `${OUT}/pista-${nombre}-${n}.png` }); const s = await pista(); console.log('  ', n, s || '(sin pista)'); return s; };
+  // El guante se congela a media animación (tocando / bajando) para la foto
+  const congela = pausa => p.evaluate(pausa => document.querySelectorAll('#pista .pista-mano').forEach(m => m.getAnimations().forEach(a => {
+    if (pausa) { a.pause(); a.currentTime = a.effect.getTiming().duration * 0.32; } else a.play();
+  })), pausa);
+  const foto = async n => { await congela(true); await p.screenshot({ path: `${OUT}/pista-${nombre}-${n}.png` }); await congela(false); const s = await pista(); console.log('  ', n, s || '(sin pista)'); return s; };
 
   ok(!(await p.locator('#flipBtn').count()), 'no hay #flipBtn');
   ok(/Toca/.test(await foto('1-inicio')), 'intro: toca una carta');
   await p.locator('#yourCards .card[data-tap]').first().click({ force: true }); await espera(500);
   ok(/centro/i.test(await foto('2-debe')), 'debes: coge del centro');
   // Coger del centro; si un bot se la lleva antes (o hay pelea), se intenta con otra
-  for (let i = 0; i < 4 && await p.evaluate(() => juego.owesCard()); i++) {
-    await p.locator('#centerCards .card[data-tap]').nth(i % 2).click({ force: true });
+  // (la cogida es optimista: puede deshacerse 1–2 s después si un bot pelea por ella)
+  for (let i = 0; i < 8; i++) {
+    if (!(await p.evaluate(() => juego.owesCard()))) { await espera(1800); if (!(await p.evaluate(() => juego.owesCard()))) break; }
+    await p.locator('#centerCards .card[data-tap]:not(.card-empty)').nth(i % 3).click({ force: true });
     await p.waitForFunction(() => !juego.owesCard(), null, { timeout: 4500 }).catch(() => {});
   }
   // Si hubo un fallo, primero sale su aviso (2,5 s) y luego la pista
@@ -49,9 +55,10 @@ for (const [nombre, vp, mov] of [['movil', { width: 390, height: 844 }, true], [
   await p.locator('body').click({ position: { x: 5, y: 5 }, force: true });
   await p.keyboard.press('ArrowDown'); await espera(900);
   ok(await volteado(), 'tecla ↓ revela');
-  await foto('5-revelado');
+  ok(/equivocaste/i.test(await foto('5-revelado')), 'primer revelado: cómo volver a taparlo');
   await p.keyboard.press('ArrowDown'); await espera(900);
   ok(!(await volteado()), 'tecla ↓ otra vez oculta');
+  ok((await pista()) === '', 'tapado: la pista de tapar se va');
   // Un aviso (fallo de intercambio, carta forzada…) sale en la misma línea y se va solo
   await p.evaluate(() => juego.avisar('⚠️ prueba', 1200)); await espera(200);
   ok((await foto('6-aviso')) === '⚠️ prueba', 'avisar() se ve');

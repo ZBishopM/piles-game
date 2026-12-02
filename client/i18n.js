@@ -271,6 +271,8 @@ html[lang="zh-CN"] { --font-sans: "Geist", "PingFang SC", "Hiragino Sans GB", "M
         'elo.games': { es: { one: '{n} partida', other: '{n} partidas' }, en: { one: '{n} game', other: '{n} games' }, zh: '{n} 局' },
         'elo.err_read': { es: 'No se pudo consultar el Elo. Prueba de nuevo.', en: 'Could not fetch the Elo. Try again.', zh: '无法获取 Elo，请重试。' },
         'elo.no_code': { es: 'Ese código no es de ninguna cuenta de Session Manager: el Elo sigue en este navegador', en: "That code doesn't belong to any Session Manager account: your Elo stays in this browser", zh: '这个代码不属于任何 Session Manager 账号：Elo 仍留在这个浏览器' },
+        'pista.coger': { es: 'Toca una carta del centro para cogerla', en: 'Tap a card in the center to take it', zh: '点中央的一张牌把它拿过来' },
+        'pista.tapar': { es: '¿Te equivocaste? ↓ otra vez y se vuelve a tapar', en: 'Wrong one? ↓ again to cover it back up', zh: '亮错了？再 ↓ 一次就盖回去' },
         'mesa.menu': { es: 'Menú', en: 'Menu', zh: '菜单' },
         'mesa.campo': { es: 'Escribe', en: 'Type', zh: '输入' },
         'elo.err_link': { es: 'No se pudo vincular el Elo. Prueba de nuevo.', en: 'Could not link the Elo. Try again.', zh: '无法关联 Elo，请重试。' },
