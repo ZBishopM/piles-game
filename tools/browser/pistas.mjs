@@ -1,4 +1,4 @@
-// Pistas de la partida (partida/pistas.ts) y revelar sin botón: capturas + comprobaciones.
+// Pistas de la partida (partida/pistas.ts) y revelar con «Solo swipe» (sin botón): capturas + comprobaciones.
 //   · intro «toca una carta» → «coge del centro» → «↓ revelar · ← → cambiar de set» (unos 6 s)
 //   · un set completo NO cambia la pista (no se chiva: equivocarse es parte del juego)
 //   · no hay #flipBtn; la tecla ↓ revela y vuelve a ocultar el set que ves
@@ -15,7 +15,8 @@ for (const [nombre, vp, mov] of [['movil', { width: 390, height: 844 }, true], [
   const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: mov ? 2 : 1, hasTouch: mov });
   const p = await ctx.newPage();
   const errores = []; p.on('pageerror', e => errores.push(e.message));
-  await p.addInitScript(() => { try { localStorage.removeItem('piles.pistas'); } catch {} });
+  // «Solo swipe»: las pistas del gesto ↓ solo salen sin el botón para revelar (accesible.mjs mira lo contrario)
+  await p.addInitScript(() => { try { localStorage.removeItem('piles.pistas'); localStorage.setItem('piles.soloSwipe', '1'); } catch {} });
   await p.goto(base + '/'); await espera(1500);
   await p.fill('#nombre', 'Ana'); await p.locator('#nombre').blur();
   // Partida rápida contra bots, con el teclado del menú

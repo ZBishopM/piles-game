@@ -2,7 +2,8 @@
 //   1. Enlace de sala sin nombre guardado: sale el diálogo del nombre y, al darlo, se entra.
 //   2. Los botones deslizables (gestos.ts) aceptan también un clic normal, una sola vez.
 //   3. El frenesí se suelta con un clic.
-//   4. El botón para revelar: apagado por defecto; el ojo de la partida lo enciende y revela.
+//   4. El botón para revelar: está por defecto (en la fila de los sets), revela y no deja salir
+//      la pista del gesto; el ojo de la partida («Solo swipe») lo quita.
 //   node browser/accesible.mjs [--base=...] [--ver] [carpeta para capturas]
 import { lanzar, pagina, aPartida, espiarEnvios, cuenta, ok, wait, fin, base } from './comun.mjs';
 
@@ -59,20 +60,25 @@ await p.locator('#frenzyBtn').click({ force: true });   // late sin parar: nunca
 await wait(300);
 ok(await cuenta(p, 'frenzy') === 1, `un clic en el rayo manda un frenzy (${await cuenta(p, 'frenzy')})`);
 
-// ── 4. Botón para revelar ────────────────────────────────────────────────────
-ok(await p.locator('#revelarBtn').isHidden(), 'sin la opción, no hay botón de revelar');
-await foto(p, '3-partida-sin-boton');
-await p.click('#revelarOpcion');
-await wait(200);
-ok(await p.locator('#revelarBtn').isVisible(), 'el ojo de la partida lo enciende');
-ok(await p.evaluate(() => localStorage.getItem('piles.botonRevelar')) === '1', 'y se guarda');
-await foto(p, '4-partida-con-boton');
+// ── 4. Botón para revelar: lo normal; «Solo swipe» lo quita ──────────────────
+ok(await p.locator('#revelarBtn').isVisible(), 'por defecto hay botón de revelar');
+const fila = async () => { const a = await p.locator('#setNav').boundingBox(), r = await p.locator('#revelarBtn').boundingBox(); return Math.abs((a.y + a.height / 2) - (r.y + r.height / 2)) < 12; };
+ok(await fila(), 'a 390 px, en la misma fila que los sets');
+await foto(p, '3-partida-con-boton');
 await p.waitForFunction(() => !juego.owesCard() && !juego.est.pendingTake, null, { timeout: 5000 });
 await espiarEnvios(p);
 await p.click('#revelarBtn');
 await wait(400);
 ok(await cuenta(p, 'flip_set') === 1, `el botón manda flip_set (${await cuenta(p, 'flip_set')})`);
-await wait(600); await foto(p, '5-revelado');
+await wait(600);
+const pista = () => p.evaluate(() => document.querySelector('#pista.ve .pista-texto')?.textContent ?? '');
+ok(!/↓/.test(await pista()), `con el botón no se enseña el gesto (pista: «${await pista()}»)`);
+await foto(p, '4-revelado');
+await p.click('#revelarOpcion');
+await wait(300);
+ok(await p.locator('#revelarBtn').isHidden(), 'el ojo de la partida activa «Solo swipe»: sin botón');
+ok(await p.evaluate(() => localStorage.getItem('piles.soloSwipe')) === '1', 'y se guarda');
+await foto(p, '5-solo-swipe');
 
 ok(p.errores.length === 0 && b.errores.length === 0, `sin errores de página ${[...p.errores, ...b.errores].join(' | ')}`);
 await nav.close();

@@ -6,12 +6,13 @@
 //   · Debes carta → el guante toca una carta del centro: así se coge.
 //   · Primeras partidas, tras tu primera jugada → «↓ revelar · ← → cambiar de set», unos segundos.
 //   · Primeras partidas, al revelar tu primer set → cómo se vuelve a tapar si te equivocaste.
+//     (Estas dos enseñan el gesto: solo con «Solo swipe»; con el botón de revelar no salen.)
 //   · Verificación fallida → qué hacer con los sets que se volvieron a tapar.
 //   · avisar() (juego/toques.ts) → un aviso de unos segundos: por qué falló un intercambio, etc.
 import { al } from '../juego/bus.js';
 import { est } from '../juego/estado.js';
 import type { ServerMessage } from '../tipos/ServerMessage';
-import { owesCard } from '../juego/toques.js';
+import { owesCard, conBotonRevelar } from '../juego/toques.js';
 
 type Gesto = 'toque' | 'abajo' | null;
 type Pista = { clave: string; texto: string; gesto: Gesto; sobre: 'mano' | 'centro' };
@@ -97,6 +98,8 @@ const guardarN = (n: number) => { try { localStorage.setItem('piles.pistas', Str
         if (owesCard() && ahora < revelarHasta) { revelarHasta = 0; revelarPendiente = true; }
         if (owesCard()) return { clave: 'debe', texto: t(novato ? 'pista.coger' : 'swap.owing'), gesto: 'toque', sobre: 'centro' };
         if (ahora < fallo) return { clave: 'fallo', texto: t('pista.fallo'), gesto: null, sobre: 'mano' };
+        // Con el botón para revelar a la vista no se enseña el gesto: solo con «Solo swipe»
+        if (conBotonRevelar()) { taparHasta = revelarHasta = 0; revelarPendiente = false; }
         if (ahora < taparHasta) return { clave: 'tapar', texto: t('pista.tapar'), gesto: 'abajo', sobre: 'mano' };
         // La pista de revelar cuenta sus segundos desde que se puede ver (no mientras debes carta)
         if (revelarPendiente) { revelarPendiente = false; revelarHasta = ahora + DURA_REVELAR; programar(DURA_REVELAR); }

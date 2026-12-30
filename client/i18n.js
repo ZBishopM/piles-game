@@ -155,7 +155,7 @@ html[lang="zh-CN"] { --font-sans: "Geist", "PingFang SC", "Hiragino Sans GB", "M
         'name.title': { es: '¿Cómo te llamas?', en: 'What\'s your name?', zh: '你叫什么名字？' },
         'name.text': { es: 'Así te verán en la mesa.', en: 'This is how the table will see you.', zh: '大家在牌桌上会看到这个名字。' },
         'name.enter': { es: 'Entrar', en: 'Enter', zh: '进入' },
-        'reveal.option': { es: 'Botón para revelar', en: 'Reveal button', zh: '亮出按钮' },
+        'reveal.option': { es: 'Solo swipe', en: 'Swipe only', zh: '仅滑动' },
         'reveal.btn': { es: 'Revelar', en: 'Reveal', zh: '亮出' },
         'reveal.hide': { es: 'Ocultar', en: 'Hide', zh: '盖上' },
         'home.name': { es: 'Tu nombre', en: 'Your name', zh: '你的昵称' },

@@ -38,10 +38,9 @@ type Carta = HTMLButtonElement & { _vuelve?: ReturnType<typeof setTimeout> };
 const tl = (k: string, v?: Record<string, unknown>) => (typeof t === 'function' ? t(k, v) : k);   // el t() de lobby.html (i18n.js)
 const X = escena.X;   // lo de cada menú dentro de la escena (asientos, diales, QR, placa…)
 
-/** La opción del botón para revelar (toques.ts): en Perfil y en la sala (la partida tiene su ojo). */
-const cartaRevelar = (): Opcion => conBotonRevelar()
-    ? { clave: 'revelar', palo: 'i:ojo', nombre: 'Botón: sí', nota: 'Revelas con botón o deslizando ↓', accion: 'botonRevelar' }
-    : { clave: 'revelar', palo: 'i:ojo', nombre: 'Botón: no', nota: 'Revelas deslizando ↓ tu mano', accion: 'botonRevelar' };
+/** La opción «Solo swipe» (toques.ts): en Perfil y en la sala (la partida tiene su ojo). */
+const cartaRevelar = (): Opcion => ({ clave: 'revelar', palo: conBotonRevelar() ? 'i:vacio' : 'i:check', nombre: 'Solo swipe',
+    nota: conBotonRevelar() ? 'Apagado: revelas con botón' : 'Activado: revelas deslizando ↓', accion: 'botonRevelar' });
 
 // Menús: cada opción es una carta. `ir` = la pantalla a la que lleva; `accion` = algo que hace.
 // Pocas cartas por nivel: lo que no es «ir a otro sitio» vive en las piezas (ver `formas`).
@@ -506,7 +505,7 @@ al('botonRevelar', () => {
     MENUS.perfil = MENUS.perfil.map(x => (x.accion === 'botonRevelar' ? o : x));
     menuSala();
     const i = MENUS[pantalla]?.findIndex(x => x.accion === 'botonRevelar') ?? -1;
-    if (i >= 0 && mano[i]) { ponTexto(mano[i], 'nombre', o.nombre); ponTexto(mano[i], 'nota', o.nota); }
+    if (i >= 0 && mano[i]) for (const k of ['palo', 'nombre', 'nota'] as const) ponTexto(mano[i], k, o[k]);
 });
 // ── Campo de texto: sale cuando hace falta escribir ─────────────────────────────
 const campo = porId<HTMLInputElement>('campo');

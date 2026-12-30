@@ -240,13 +240,15 @@ body.mesa.en-partida.entrando #escenario { display: block; position: fixed; inse
     box-shadow: inset 0 0 0 3px var(--linea), 3px -3px 0 var(--militar), 6px -6px 0 #2f3414, 5px 8px 0 rgb(0 0 0 / 70%); }
 #gameScreen .set-btn:disabled { opacity: .4; }
 /* Botón para revelar (opción, body.con-revelar): junto a los sets, en bermellón porque se toca */
-#gameScreen .set-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin: 2px 0 8px; flex-shrink: 0; }
+/* En una fila con los sets a partir de ~370 px de ancho (sets más juntos); más estrecho, debajo */
+#gameScreen .set-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 2px 0 8px; flex-shrink: 0; }
+body.con-revelar #gameScreen .set-fila .set-nav { gap: 8px; }
 #gameScreen .set-fila .set-nav { margin: 0; }
 #revelarBtn { display: none; }
 body.con-revelar #gameScreen #revelarBtn {
-    display: inline-flex; align-items: center; gap: 6px; margin: 0; width: auto; min-height: 40px; padding: 6px 12px;
+    display: inline-flex; align-items: center; gap: 5px; margin: 0; width: auto; min-height: 40px; padding: 6px 10px;
     border: none; border-radius: 0; cursor: pointer; background: var(--acento); color: var(--tinta);
-    font: 900 .78rem/1 var(--sans); text-transform: uppercase; letter-spacing: .03em;
+    font: 900 .78rem/1 var(--sans); text-transform: uppercase;
     clip-path: polygon(6px 0, 100% 3px, calc(100% - 6px) 100%, 0 calc(100% - 3px)); filter: drop-shadow(3px 4px 0 rgb(0 0 0 / 70%));
     transition: transform 200ms var(--rebote);
 }
@@ -255,7 +257,7 @@ body.con-revelar #gameScreen #revelarBtn.visto { background: var(--tinta); color
 #gameScreen #revelarBtn .ico { width: 18px; height: 18px; }
 #gameScreen.owing #revelarBtn { opacity: .4; }
 #gameScreen.espectador :is(#revelarBtn, #revelarOpcion) { display: none !important; }
-/* La opción, bajo el silencio: el ojo encendido = botón activado */
+/* «Solo swipe», bajo el silencio: el ojo encendido = sin botón, solo el gesto */
 #revelarOpcion { top: 46px !important; }
 #gameScreen #revelarOpcion[aria-pressed="true"] { background: var(--acento); color: var(--tinta); }
 

@@ -67,7 +67,8 @@ import { arrebato as manosArrebato, type Final } from './manos.js';
         revelar.innerHTML = `${ico('ojo')}<span>${t(visto ? 'reveal.hide' : 'reveal.btn')}</span>`;
         revelar.classList.toggle('visto', visto);
     }
-    const pintarOpcion = () => { opcion.innerHTML = ico('ojo'); opcion.setAttribute('aria-pressed', String(conBotonRevelar())); };
+    // El ojo de arriba es «Solo swipe»: encendido = sin botón, solo el gesto ↓
+    const pintarOpcion = () => { opcion.innerHTML = ico('ojo'); opcion.setAttribute('aria-pressed', String(!conBotonRevelar())); };
     al('switchSet', pintarRevelar);
     al('botonRevelar', pintarOpcion);
     pintarRevelar(); pintarOpcion();

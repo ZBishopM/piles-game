@@ -297,14 +297,15 @@ document.addEventListener('keydown', e => {
     revelarSet();
 });
 
-// Botón para revelar: alternativa al gesto ↓, para quien no se apaña deslizando. Es una opción
-// (Perfil, la sala o la partida), guardada en el navegador; body.con-revelar lo enseña (partida.css).
-const CLAVE_REVELAR = 'piles.botonRevelar';
+// Botón para revelar, junto a tus sets: lo normal, porque a mucha gente le cuesta deslizar.
+// La opción «Solo swipe» (Perfil, la sala o el ojo de la partida) lo quita y deja solo el gesto ↓;
+// se guarda en el navegador. body.con-revelar enseña el botón (partida.css).
+const CLAVE_SOLO_SWIPE = 'piles.soloSwipe';
 export function conBotonRevelar() {
-    try { return localStorage.getItem(CLAVE_REVELAR) === '1'; } catch { return false; }
+    try { return localStorage.getItem(CLAVE_SOLO_SWIPE) !== '1'; } catch { return true; }
 }
 export function ponerBotonRevelar(si: boolean) {
-    try { localStorage.setItem(CLAVE_REVELAR, si ? '1' : '0'); } catch { /* modo privado */ }
+    try { localStorage.setItem(CLAVE_SOLO_SWIPE, si ? '0' : '1'); } catch { /* modo privado */ }
     document.body.classList.toggle('con-revelar', si);
     emitir('botonRevelar', si);
 }

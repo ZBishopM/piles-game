@@ -116,8 +116,8 @@ y enseña solo los fallos; más `mesa.mjs` si tocaste el menú.
 | Script | Comprueba |
 |---|---|
 | `mesa.mjs` / `mesa-mas.mjs` | El menú en la mesa contra un servidor: dos personas, crear, unirse por la lista, chat, bots, listos, cuenta atrás y partida / perfil, idioma, tutorial, partida rápida + oferta de bots (12 s), QR, salir, entrar por código y echar a alguien |
-| `pistas.mjs` | Las pistas de la partida (`partida/pistas.ts`): intro, «coge del centro», cómo revelar tras tu primera jugada, **ninguna pista al completar un set**, `avisar()`; sin la opción no hay botón de revelar y la tecla ↓ revela y oculta |
-| `accesible.mjs [carpeta]` | Para quien no desliza: enlace de sala sin nombre → diálogo del nombre → dentro; un clic pulsa (una vez) un botón deslizable; un clic suelta el frenesí; el ojo de la partida activa el botón de revelar y este manda `flip_set` |
+| `pistas.mjs` | Las pistas de la partida (`partida/pistas.ts`): intro, «coge del centro», cómo revelar tras tu primera jugada, **ninguna pista al completar un set**, `avisar()`; con «Solo swipe» (sin botón de revelar) la tecla ↓ revela y oculta |
+| `accesible.mjs [carpeta]` | Para quien no desliza: enlace de sala sin nombre → diálogo del nombre → dentro; un clic pulsa (una vez) un botón deslizable; un clic suelta el frenesí; el botón de revelar está por defecto, en la fila de los sets, manda `flip_set` y no deja salir la pista del gesto; el ojo de la partida («Solo swipe») lo quita |
 | `toques.mjs` | Con ratón: un clic coge o suelta; mover o sostener una carta del centro dentro de la mesa NO la coge, sacarla de la mesa sí (el arrastre de `partida.ts`); 3 toques = 1 envío |
 | `arrastre.mjs` | Arrastre con ratón en la partida y el revelado que se fija al empezar el gesto |
 | `revela-rapido.mjs` | Un ↓ rápido y corto con el dedo (táctil de verdad, por CDP) revela |
