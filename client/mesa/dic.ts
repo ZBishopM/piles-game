@@ -81,6 +81,9 @@ export const DIC: Record<string, [string, string]> = {
     'Mesa llena': ['Table is full', '桌子已满'],
     'Desliza ← → y lanza la carta ↑': ['Swipe ← → and throw the card ↑', '左右滑动 ← →，向上甩出卡牌 ↑'],
     '← → eligen · ↑ juega · ↓ vuelve': ['← → choose · ↑ play · ↓ back', '← → 选择 · ↑ 出牌 · ↓ 返回'],
+    'Botón: sí': ['Button: on', '按钮：开'], 'Botón: no': ['Button: off', '按钮：关'],
+    'Revelas con botón o deslizando ↓': ['Reveal with a button or by swiping ↓', '用按钮或向下滑 ↓ 亮出'],
+    'Revelas deslizando ↓ tu mano': ['Reveal by swiping your hand ↓', '向下滑动手牌 ↓ 亮出'],
 };
 const LENGUA = ({ es: -1, en: 0, zh: 1 } as Record<string, number>)[window.PilesI18n?.lang] ?? -1;
 export function T(s: string, v: Record<string, unknown> = {}): string {

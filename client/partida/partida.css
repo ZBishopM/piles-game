@@ -5,7 +5,7 @@
      tu mano en abanico que respira, las cartas del centro que flotan, un barrido al cambiar de set;
    - sin espacio muerto: el centro es una mesa que ocupa el hueco y sus cartas crecen hasta llenarla.
    El orden del tablero no cambia (marcador, racha, centro, tus sets). Ver partida.js. */
-#gameScreen, #qteOverlay, #verifyOverlay, #gameOverOverlay, #eloChoice, #reconnectOverlay, #verifyNotifications {
+#gameScreen, #qteOverlay, #verifyOverlay, #gameOverOverlay, #eloChoice, #nombreDialogo, #reconnectOverlay, #verifyNotifications {
     --tinta: #0e0e0e; --hueso: #e9e6da; --salvia: #a9b689; --militar: #4b5320; --acento: #e8402a; --tenue: #a9a9ae;
     --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
     --golpe: cubic-bezier(.7, 0, .2, 1); --rebote: cubic-bezier(.34, 1.56, .64, 1);
@@ -88,9 +88,9 @@ body.mesa.en-partida.entrando #escenario { display: block; position: fixed; inse
 #gameScreen .hud-stripe.destello { animation: destello 900ms; }
 @keyframes destello { 0%, 40% { background: var(--hueso); color: var(--tinta); transform: skewX(-10deg) scale(1.08); } }
 #gameScreen .hud-stripe.mirones .ico { width: 1.1em; height: 1.1em; vertical-align: -.2em; margin-right: 3px; }
-#gameScreen #muteBtn { border-radius: 0; background: var(--tinta); color: var(--hueso); box-shadow: inset 0 0 0 1px rgb(169 182 137 / 40%);
+#gameScreen :is(#muteBtn, #revelarOpcion) { border-radius: 0; background: var(--tinta); color: var(--hueso); box-shadow: inset 0 0 0 1px rgb(169 182 137 / 40%);
     filter: drop-shadow(3px 4px 0 rgb(0 0 0 / 70%)); clip-path: polygon(3px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px)); }
-#gameScreen #muteBtn .ico { width: 18px; height: 18px; }
+#gameScreen :is(#muteBtn, #revelarOpcion) .ico { width: 18px; height: 18px; }
 .ico { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: square; stroke-linejoin: miter; }
 
 /* ── Racha ─────────────────────────────────────────────────────────────────── */
@@ -239,6 +239,25 @@ body.mesa.en-partida.entrando #escenario { display: block; position: fixed; inse
 #gameScreen .set-btn.active { --linea: var(--acento); transform: translateY(-7px) skewX(-6deg) rotate(-4deg) scale(1.14);
     box-shadow: inset 0 0 0 3px var(--linea), 3px -3px 0 var(--militar), 6px -6px 0 #2f3414, 5px 8px 0 rgb(0 0 0 / 70%); }
 #gameScreen .set-btn:disabled { opacity: .4; }
+/* Botón para revelar (opción, body.con-revelar): junto a los sets, en bermellón porque se toca */
+#gameScreen .set-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin: 2px 0 8px; flex-shrink: 0; }
+#gameScreen .set-fila .set-nav { margin: 0; }
+#revelarBtn { display: none; }
+body.con-revelar #gameScreen #revelarBtn {
+    display: inline-flex; align-items: center; gap: 6px; margin: 0; width: auto; min-height: 40px; padding: 6px 12px;
+    border: none; border-radius: 0; cursor: pointer; background: var(--acento); color: var(--tinta);
+    font: 900 .78rem/1 var(--sans); text-transform: uppercase; letter-spacing: .03em;
+    clip-path: polygon(6px 0, 100% 3px, calc(100% - 6px) 100%, 0 calc(100% - 3px)); filter: drop-shadow(3px 4px 0 rgb(0 0 0 / 70%));
+    transition: transform 200ms var(--rebote);
+}
+body.con-revelar #gameScreen #revelarBtn:active { transform: scale(.94); }
+body.con-revelar #gameScreen #revelarBtn.visto { background: var(--tinta); color: var(--hueso); box-shadow: inset 0 0 0 2px var(--acento); }
+#gameScreen #revelarBtn .ico { width: 18px; height: 18px; }
+#gameScreen.owing #revelarBtn { opacity: .4; }
+#gameScreen.espectador :is(#revelarBtn, #revelarOpcion) { display: none !important; }
+/* La opción, bajo el silencio: el ojo encendido = botón activado */
+#revelarOpcion { top: 46px !important; }
+#gameScreen #revelarOpcion[aria-pressed="true"] { background: var(--acento); color: var(--tinta); }
 
 /* ── Avisos sin frase: un icono junto a lo que falló ──────────────────────── */
 .aviso-ico {
@@ -337,17 +356,17 @@ body:has(#gameScreen.active) #verifyNotifications { top: 78px !important; }
 #gameScreen #stunBarFill { background: repeating-linear-gradient(-45deg, var(--tenue) 0 6px, #55555a 6px 12px); }
 
 /* Botones fuera del tablero: sesgados, tinta con canto salvia; el principal, bermellón */
-:is(#eloChoice, #reconnectOverlay, #gameOverOverlay, #espectadorBanda, #specSeats, .wait-poll-btns) button {
+:is(#eloChoice, #nombreDialogo, #reconnectOverlay, #gameOverOverlay, #espectadorBanda, #specSeats, .wait-poll-btns) button {
     margin: 0; width: auto; min-height: 40px; padding: 8px 16px; border: none; border-radius: 0; cursor: pointer;
     background: var(--tinta); color: var(--hueso); box-shadow: inset 0 0 0 2px rgb(169 182 137 / 45%);
     font: 900 .82rem/1.1 var(--sans); text-transform: uppercase; letter-spacing: .03em;
     clip-path: polygon(6px 0, 100% 3px, calc(100% - 6px) 100%, 0 calc(100% - 3px));
     transition: transform 200ms var(--rebote), background 150ms;
 }
-:is(#eloChoice, #reconnectOverlay, #gameOverOverlay, #espectadorBanda, #specSeats, .wait-poll-btns) button:is(.btn-primary, .wp-no, .active, [aria-pressed="true"]) {
+:is(#eloChoice, #nombreDialogo, #reconnectOverlay, #gameOverOverlay, #espectadorBanda, #specSeats, .wait-poll-btns) button:is(.btn-primary, .wp-no, .active, [aria-pressed="true"]) {
     background: var(--acento); color: var(--tinta); box-shadow: inset 0 0 0 2px var(--tinta);
 }
-:is(#eloChoice, #reconnectOverlay, #gameOverOverlay, #espectadorBanda, #specSeats, .wait-poll-btns) button:focus-visible { outline: 3px solid var(--hueso); outline-offset: 2px; }
+:is(#eloChoice, #nombreDialogo, #reconnectOverlay, #gameOverOverlay, #espectadorBanda, #specSeats, .wait-poll-btns) button:focus-visible { outline: 3px solid var(--hueso); outline-offset: 2px; }
 /* El pomo de «deslizar para desbloquear» (gestos.css): un taco cuadrado, no una bola */
 body.mesa button.desliza::before {
     border-radius: 0; background: var(--acento, #e8402a); color: var(--tinta, #0e0e0e); box-shadow: none;
@@ -374,6 +393,11 @@ body.mesa button.desliza.desliza-mini::after {
 :is(.elo-choice-box, .rc-caja, .gameover-box) :is(h2, h3) { font: 900 1.35rem/1.05 var(--sans); text-transform: uppercase; letter-spacing: -.01em; color: var(--hueso); }
 .elo-choice { background: rgb(6 6 6 / 82%) !important; }
 .elo-choice-box p { color: var(--tenue) !important; }
+/* El nombre que pide el diálogo: el mismo campo hueso y cortado que el de la mesa (#nombre) */
+#nombreDialogoCampo { display: block; width: 100%; margin-top: 14px; font: 800 1.15rem var(--sans); color: var(--tinta); background: var(--hueso);
+    border: none; border-radius: 0; padding: 10px 14px; box-shadow: inset 0 0 0 2px var(--tinta); clip-path: polygon(0 6%, 100% 0, 97% 100%, 2% 94%); }
+#nombreDialogoCampo:focus-visible { outline: 3px solid var(--acento); }
+#nombreDialogoCampo.mal { animation: mal 600ms; box-shadow: inset 0 0 0 3px var(--acento); }
 
 /* Reconexión (antes en estilos en línea) */
 #reconnectOverlay { position: fixed; inset: 0; z-index: 300; align-items: center; justify-content: center; padding: 16px; background: rgb(6 6 6 / 90%); }

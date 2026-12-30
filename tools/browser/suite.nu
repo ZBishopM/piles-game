@@ -4,7 +4,7 @@ def main [base = "local"] {
   cd ($env.FILE_PWD)
   let out = ($env.TEMP? | default "/tmp" | path join "piles-suite")
   mkdir $out
-  for p in [mesa-mas.mjs arrastre.mjs toques.mjs peleas.mjs vigilante.mjs verifica.mjs espectador.mjs pistas.mjs bus.mjs] {
+  for p in [mesa-mas.mjs arrastre.mjs toques.mjs peleas.mjs vigilante.mjs verifica.mjs espectador.mjs pistas.mjs bus.mjs accesible.mjs] {
     let r = (do { with-env { OUT: $out } { node $p $"--base=($base)" $out } } | complete)
     let txt = $"($r.stdout)\n($r.stderr)"
     let malas = ($txt | lines | where {|l| $l =~ '✘|FALLO|MAL |Error|errores: \[' } | first 8)

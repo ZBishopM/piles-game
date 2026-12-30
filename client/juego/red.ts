@@ -177,9 +177,9 @@ function handleJoinDeepLink() {
     est.codigoPendiente = code;
     showScreen('joinScreen');
 
-    // Con nombre ya guardado no hay nada que preguntar: entrar directo en
-    // cuanto el WebSocket esté listo.
-    if (localStorage.getItem('piles_nickname')) pendingAutoJoin = true;
+    // Entrar en cuanto el WebSocket esté listo. Sin nombre guardado, joinLobby
+    // lo pide en un diálogo y entra al darlo (aviso 'sinNombre', mesa.ts).
+    pendingAutoJoin = true;
 }
 let pendingAutoJoin = false;
 

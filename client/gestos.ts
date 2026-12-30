@@ -3,10 +3,11 @@
 //
 // CÓMO FUNCIONA
 //   Cada <button> sigue siendo un botón (su onclick, su foco, su texto): este fichero solo
-//   le pone un pomo y no deja pasar el clic de puntero. Lo dispara:
+//   le pone un pomo. Lo dispara:
+//     · un clic o un toque normal (2026-12-30: deslizar le costaba a mucha gente),
 //     · arrastrar el pomo hasta el final (≥ 85 %),
 //     · mantener pulsado MANTENER ms sin moverse (alternativa de WCAG 2.5.7),
-//     · Enter / Espacio desde el teclado (el clic de teclado llega con detail 0).
+//     · Enter / Espacio desde el teclado.
 //   Excepciones, con data-toque: el botón de pelea (se machaca a toques, #19) y el de silencio
 //   (con mantener pulsado, en el móvil parecía roto; silenciar no se hace por error).
 //   Los botones que crea el código después también se convierten (MutationObserver).
@@ -27,33 +28,13 @@ export {};   // es un módulo (lo importa juego/index.ts antes que nada)
     const pulsar = (b: HTMLButtonElement) => { permitido = b; try { b.click(); } finally { permitido = null; } };
     const vibrar = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* */ } };
 
-    // Clic de puntero (detail > 0) sobre un botón deslizable: no pasa.
+    // Un clic normal también vale (a mucha gente le costaba deslizar). Solo se calla el click
+    // nativo que llega tras soltar un gesto: el gesto ya pulsó el botón.
     document.addEventListener('click', e => {
         const b = (e.target as Element | null)?.closest?.<HTMLButtonElement>('button.desliza');
         if (!b || b === permitido || pruebas() || e.detail === 0) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        // El click nativo que llega tras soltar un gesto: se calla sin menear el pomo.
-        if (Date.now() - (Number(b.dataset.gestoFin) || 0) < 500) return;
-        b.classList.remove('desliza-pista');
-        void b.offsetWidth;
-        b.classList.add('desliza-pista');    // menea el pomo: «arrástrame»
-        avisar(b);
+        if (Date.now() - (Number(b.dataset.gestoFin) || 0) < 500) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
-
-    // Las 3 primeras veces que un toque no basta, además se dice con palabras.
-    function avisar(b: HTMLButtonElement) {
-        let n = 0;
-        try { n = Number(localStorage.getItem('piles.desliza')) || 0; localStorage.setItem('piles.desliza', String(n + 1)); } catch { /* */ }
-        if (n >= 3 || document.querySelector('.desliza-aviso')) return;
-        const r = b.getBoundingClientRect(), e = document.createElement('div');
-        e.className = 'desliza-aviso';
-        e.textContent = t(b.classList.contains('desliza-mini') ? 'pista.mantener' : 'pista.desliza');
-        e.style.left = `${r.left + r.width / 2}px`;
-        e.style.top = `${r.top}px`;
-        document.body.append(e);
-        setTimeout(() => e.remove(), 1800);
-    }
 
     // ── Deslizar para desbloquear ───────────────────────────────────────────
     // Grupos de opciones: se elige deslizando por encima y soltando sobre una (o tocándola).

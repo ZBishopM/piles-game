@@ -14,10 +14,10 @@ import { vistaActual, showScreen } from './cuenta.js';
 
 
 /** Devuelve el nombre o null. Sin nombre no se entra en ninguna sala: la mesa
- *  hace temblar su campo (aviso 'sinNombre'). */
-export function requireNickname() {   // export: lo usa browser/bus.mjs
+ *  lo pide en un diálogo (aviso 'sinNombre') y, con él, llama a `reintentar`. */
+export function requireNickname(reintentar?: () => void) {   // export: lo usa browser/bus.mjs
     const nickname = miNombre();
-    if (!nickname) { emitir('sinNombre'); return null; }
+    if (!nickname) { emitir('sinNombre', reintentar); return null; }
     localStorage.setItem('piles_nickname', nickname);
     est.currentNickname = nickname;
     return nickname;
@@ -34,7 +34,7 @@ export function setVisibility(isPublic: boolean) {
 
 /** `maxPlayers`: lo elige el tambor de la mesa (2–8). */
 export function createLobby(maxPlayers: number) {
-    const nickname = requireNickname();
+    const nickname = requireNickname(() => createLobby(maxPlayers));
     if (!nickname) return;
     cancelQuickMatchOffer();
     send({ type: 'create_lobby', nickname, max_players: maxPlayers, is_public: lobbyIsPublic, rating_key: ratingKey(), taunt: getTaunt() || undefined });
@@ -44,7 +44,7 @@ export function createLobby(maxPlayers: number) {
  *  Si pasado un rato sigues solo, se ofrece jugar contra bots — pero se
  *  pregunta, no se rellena por su cuenta. */
 export function quickMatch() {
-    const nickname = requireNickname();
+    const nickname = requireNickname(quickMatch);
     if (!nickname) return;
     cameFromQuickMatch = true;
     send({ type: 'quick_match', nickname, rating_key: ratingKey(), taunt: getTaunt() || undefined });
@@ -119,7 +119,7 @@ setInterval(() => {
 /** `spectate`: entrar a mirar aunque haya sitio (lo pide la lista; el código y
  *  el QR no lo mandan, y entran a jugar si hay hueco). */
 export function joinLobby(code: string | null | undefined, spectate = false) {
-    const nickname = requireNickname();
+    const nickname = requireNickname(() => joinLobby(code, spectate));
     if (!nickname) return;
     const lobby = (code || '').trim().toUpperCase();
     if (!lobby) { showScreen('joinScreen'); return; }

@@ -11,7 +11,7 @@ import { sinEmoji } from '../juego/espectador.js';
 import { misSetsRevelados, applyCardSprite, markLanded, REDUCED_MOTION, fireFrenzy } from '../juego/tablero.js';
 import { playSfx } from '../juego/sonido.js';
 import { playTaunt } from '../juego/burlas.js';
-import { onPlayerCardClick, onCenterCardClick, owesCard, switchSet, flipCurrentSet, qteNotifs } from '../juego/toques.js';
+import { onPlayerCardClick, onCenterCardClick, owesCard, switchSet, flipCurrentSet, qteNotifs, conBotonRevelar } from '../juego/toques.js';
 import { isStunned } from '../juego/pelea.js';
 import { arrebato as manosArrebato, type Final } from './manos.js';
 
@@ -57,7 +57,20 @@ import { arrebato as manosArrebato, type Final } from './manos.js';
             const c = rev.get(i), mini = b.querySelector<HTMLElement>('.set-mini')!;
             if (c) applyCardSprite(mini, c); else mini.style.backgroundPosition = '';
         });
+        pintarRevelar();
     });
+
+    // ── Botón para revelar (opción, ver toques.ts): «Revelar» u «Ocultar» el set que ves ──
+    const revelar = porId('revelarBtn'), opcion = porId('revelarOpcion');
+    function pintarRevelar() {
+        const visto = !!est.myFlippedSets[est.currentSetIndex];
+        revelar.innerHTML = `${ico('ojo')}<span>${t(visto ? 'reveal.hide' : 'reveal.btn')}</span>`;
+        revelar.classList.toggle('visto', visto);
+    }
+    const pintarOpcion = () => { opcion.innerHTML = ico('ojo'); opcion.setAttribute('aria-pressed', String(conBotonRevelar())); };
+    al('switchSet', pintarRevelar);
+    al('botonRevelar', pintarOpcion);
+    pintarRevelar(); pintarOpcion();
 
     // ── Iconos en vez de emoji y de rótulos ───────────────────────────────────────
     // Con el SVG el botón pierde su nombre (era el emoji): va en aria-label, con su estado.
@@ -191,11 +204,12 @@ import { arrebato as manosArrebato, type Final } from './manos.js';
     }
 
     const racha = document.getElementById('comboBox'), rayo = document.getElementById('frenzyBtn');
-    let sube: { id: number; x: number; y: number; d: number; hecho: boolean; movido: boolean } | null = null;
+    let sube: { id: number; x: number; y: number; d: number; hecho: boolean; enRayo: boolean } | null = null;
     if (racha && rayo) {
         racha.addEventListener('pointerdown', e => {
             if (rayo.hidden || est.soyEspectador) return;
-            sube = { id: e.pointerId, x: e.clientX, y: e.clientY, d: Math.max(40, e.clientY - 8), hecho: false, movido: false };
+            sube = { id: e.pointerId, x: e.clientX, y: e.clientY, d: Math.max(40, e.clientY - 8), hecho: false,
+                enRayo: !!(e.target as Element).closest('#frenzyBtn') };
             try { racha.setPointerCapture(e.pointerId); } catch { /* */ }
             rayo.classList.add('sostenido');
         });
@@ -203,12 +217,12 @@ import { arrebato as manosArrebato, type Final } from './manos.js';
             const s = sube;
             if (!s || s.id !== e.pointerId || s.hecho) return;
             const dy = s.y - e.clientY;
-            if (dy > TOQUE_PX) s.movido = true;
             const p = lim(dy / s.d, 0, 1);
             rayo.style.translate = `0 ${-Math.max(0, dy)}px`;
             rayo.style.setProperty('--carga', p.toFixed(3));
             if (p < 1) return;
             s.hecho = true;
+            rayo.dataset.gestoFin = String(Date.now());   // gestos.ts calla el click que llega al soltar
             zumba(30);
             fireFrenzy();
         });
@@ -220,13 +234,16 @@ import { arrebato as manosArrebato, type Final } from './manos.js';
             rayo.style.removeProperty('--carga');
             if (s.hecho) { rayo.style.translate = ''; return; }
             vuelve(rayo, 'translate');
-            // Un toque no lo suelta (se soltaba sin querer): el rayo da un saltito hacia arriba
-            if (!s.movido && e.type === 'pointerup') rayo.animate([{ translate: '0 0' }, { translate: '0 -14px' }, { translate: '0 0' }], { duration: 380, easing: 'ease-out' });
+            // Un toque o un clic en el rayo también lo suelta, además de deslizarlo ↑. Aquí y no
+            // con su click: la captura del puntero (en la racha) se lo lleva a la racha.
+            if (e.type === 'pointerup' && s.enRayo && Math.hypot(e.clientX - s.x, e.clientY - s.y) <= TOQUE_PX) {
+                rayo.dataset.gestoFin = String(Date.now());
+                zumba(30);
+                fireFrenzy();
+            }
         };
         racha.addEventListener('pointerup', finSube);
         racha.addEventListener('pointercancel', finSube);
-        // El clic del ratón o del dedo ya no lo suelta; el del teclado (detail 0) sí
-        racha.addEventListener('click', e => { if (e.detail > 0 && (e.target as Element).closest('#frenzyBtn')) { e.stopPropagation(); e.preventDefault(); } }, true);
     }
 
     // ── Vivo aunque no juegues: fragmentos de fondo y barrido ─────────────────────

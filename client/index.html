@@ -74,6 +74,19 @@
         </div>
     </div>
 </div>
+<!-- Sin nombre no se entra en una sala: se pide aquí y se entra al darlo (mesa.ts, aviso 'sinNombre'). -->
+<form id="nombreDialogo" class="elo-choice" hidden>
+    <div class="elo-choice-box dialog-in" role="dialog" aria-modal="true" aria-labelledby="nombreDialogoTitulo">
+        <h3 id="nombreDialogoTitulo" data-i18n="name.title">¿Cómo te llamas?</h3>
+        <p data-i18n="name.text">Así te verán en la mesa.</p>
+        <input id="nombreDialogoCampo" type="text" maxlength="20" autocomplete="nickname" required
+               aria-label="Tu nombre" data-i18n-attr="aria-label:home.name;placeholder:home.nameph">
+        <div class="elo-choice-actions">
+            <button type="button" class="btn btn-secondary" id="nombreDialogoNo" data-i18n="common.cancel">Cancelar</button>
+            <button type="submit" class="btn btn-primary" data-i18n="name.enter">Entrar</button>
+        </div>
+    </div>
+</form>
 <!-- El vídeo del escáner de QR: no se ve aquí, la mesa lo dibuja en el centro (mesa/mesa.js) -->
 <div id="scanWrap">
     <video id="scanVideo" playsinline muted autoplay></video>
@@ -92,6 +105,9 @@
     <div class="hud" id="hud"></div>
     <!-- data-toque: un toque basta (sin mantener pulsado); silenciar no se puede hacer por error -->
     <button id="muteBtn" type="button" data-toque data-accion="toggleMute" title="Silenciar" data-i18n-attr="title:game.mute">🔊</button>
+    <!-- Opción: el botón para revelar (#revelarBtn) además del gesto ↓. También en Perfil y en la sala. -->
+    <button id="revelarOpcion" type="button" data-toque data-accion="alternarBotonRevelar" aria-pressed="false"
+            title="Botón para revelar" data-i18n-attr="title:reveal.option;aria-label:reveal.option"></button>
 
     <!-- Franja de estado de alto FIJO (como la de zeron). Combo, deuda y
          bloqueo aparecen y desaparecen muchas veces por partida; si cada uno
@@ -116,15 +132,19 @@
         <div class="combo-bar"><div id="comboBarFill"></div></div>
         <!-- Aparece al llegar a x5. Se puede soltar, o guardar para parar el de
              otro: mientras lo tengas cargado, su frenesí no te bloquea. -->
-        <button id="frenzyBtn" type="button" hidden data-accion="fireFrenzy" data-i18n="frenzy.btn">FRENZY</button>
+        <button id="frenzyBtn" type="button" hidden data-toque data-accion="fireFrenzy" data-i18n="frenzy.btn">FRENZY</button>
     </div>
     </div><!-- /statusStrip -->
 
     <!-- Centro -->
     <div class="card-row" id="centerCards"></div>
 
-    <!-- Tus sets. Revelar: deslizar ↓ sobre tu mano (partida/partida.ts) o la tecla ↓ (toques.ts). -->
-    <div class="set-nav" id="setNav"></div>
+    <!-- Tus sets. Revelar: deslizar ↓ sobre tu mano (partida/partida.ts), la tecla ↓ (toques.ts)
+         o, si está activada la opción, el botón de al lado (body.con-revelar). -->
+    <div class="set-fila">
+        <div class="set-nav" id="setNav"></div>
+        <button id="revelarBtn" type="button" data-toque data-accion="revelarSet"></button>
+    </div>
 
     <!-- Cards del set actual -->
     <div class="card-row" id="yourCards"></div>

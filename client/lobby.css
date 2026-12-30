@@ -836,7 +836,7 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--text);
 .hud-stripe.on-fire .hud-count { color: var(--warning); }
 
 /* Silencio. Pequeño y en una esquina: se busca una vez y se olvida. */
-#muteBtn {
+#muteBtn, #revelarOpcion {
     position: absolute;
     top: 6px;
     right: 6px;

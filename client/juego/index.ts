@@ -25,6 +25,8 @@ import '../partida/pistas.js';
 const acciones: Record<string, () => void> = {
     toggleMute: musica.toggleMute,
     fireFrenzy: tablero.fireFrenzy,
+    revelarSet: toques.revelarSet,
+    alternarBotonRevelar: toques.alternarBotonRevelar,
     closeVerifyOverlay: verificacion.closeVerifyOverlay,
     returnToLobby: cuenta.returnToLobby,
     reconnect: red.reconnect,

@@ -12,6 +12,7 @@ import { ratingKey } from '../juego/tablero.js';
 import { TAUNTS, getTaunt, playTaunt } from '../juego/burlas.js';
 import { playSfx } from '../juego/sonido.js';
 import { toggleMute } from '../juego/musica.js';
+import { conBotonRevelar, alternarBotonRevelar } from '../juego/toques.js';
 import { fetchElo, smCodeGuardado, setSmCode, clearSmCode, vistaActual, showScreen } from '../juego/cuenta.js';
 
 import { escena } from './escena.js';
@@ -37,6 +38,11 @@ type Carta = HTMLButtonElement & { _vuelve?: ReturnType<typeof setTimeout> };
 const tl = (k: string, v?: Record<string, unknown>) => (typeof t === 'function' ? t(k, v) : k);   // el t() de lobby.html (i18n.js)
 const X = escena.X;   // lo de cada menú dentro de la escena (asientos, diales, QR, placa…)
 
+/** La opción del botón para revelar (toques.ts): en Perfil y en la sala (la partida tiene su ojo). */
+const cartaRevelar = (): Opcion => conBotonRevelar()
+    ? { clave: 'revelar', palo: 'i:ojo', nombre: 'Botón: sí', nota: 'Revelas con botón o deslizando ↓', accion: 'botonRevelar' }
+    : { clave: 'revelar', palo: 'i:ojo', nombre: 'Botón: no', nota: 'Revelas deslizando ↓ tu mano', accion: 'botonRevelar' };
+
 // Menús: cada opción es una carta. `ir` = la pantalla a la que lleva; `accion` = algo que hace.
 // Pocas cartas por nivel: lo que no es «ir a otro sitio» vive en las piezas (ver `formas`).
 const MENUS: Record<string, Opcion[]> = {
@@ -53,6 +59,7 @@ const MENUS: Record<string, Opcion[]> = {
     perfil: [
         { palo: 'i:enlace', nombre: 'Session Manager', nota: 'Lleva tu Elo a tu cuenta', ir: 'sm' },
         { palo: 'i:bocina', nombre: 'Mi burla', nota: '', ir: 'burla' },
+        cartaRevelar(),
     ],
     sm: [
         { palo: 'i:teclado', nombre: 'Pegar código', nota: 'El de tu cuenta de Session Manager', accion: 'smCodigo' },
@@ -362,8 +369,30 @@ al('showScreen', (id: string) => {
     if (destino === 'sala' && ['inicio', 'crear', 'unirse', 'visor'].includes(pantalla)) { estado.textContent = ''; irA('sala', 'Sala', {}, false); }   // «Sala» y no el código: el código ya está al lado, en el chip
     else saltarA(destino);
 });
-// Sin nombre no se entra en ninguna sala: el campo del nombre tiembla en rojo y se enfoca
-al('sinNombre', () => { sacude(nombre); nombre.focus(); });
+// Sin nombre no se entra en ninguna sala: se pide en un diálogo y, al darlo, se hace lo que
+// se iba a hacer (entrar por el enlace, partida rápida…). El campo de la mesa solo se ve en el
+// inicio; quien llega por un enlace de sala no lo veía y no podía entrar.
+const dlgNombre = porId<HTMLFormElement>('nombreDialogo'), dlgCampo = porId<HTMLInputElement>('nombreDialogoCampo');
+let alDarNombre: (() => void) | undefined;
+al('sinNombre', (reintentar?: () => void) => {
+    alDarNombre = reintentar;
+    dlgCampo.value = nombre.value.trim();
+    dlgNombre.hidden = false;
+    dlgCampo.focus();
+});
+const cerrarNombre = () => { dlgNombre.hidden = true; alDarNombre = undefined; };
+dlgNombre.addEventListener('submit', e => {
+    e.preventDefault();
+    nombre.value = dlgCampo.value;
+    const v = miNombre();
+    if (!v) { sacude(dlgCampo); dlgCampo.focus(); return; }
+    try { localStorage.setItem('piles_nickname', v); } catch { /* */ }
+    const f = alDarNombre;
+    cerrarNombre();
+    f?.();
+});
+porId('nombreDialogoNo').addEventListener('click', cerrarNombre);
+dlgNombre.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarNombre(); e.stopPropagation(); });
 // Cada mensaje del servidor: primero el juego, luego se pinta aquí
 al('handleMsg', alMensaje);
 // La cuenta atrás del servidor (`countdown {seconds}`) la forman las cartas de la mesa
@@ -468,8 +497,17 @@ function menuSala() {
             { clave: 'listo', palo: 'i:check', nombre: est.isReady ? 'Listo ✓' : 'Estoy listo', nota: 'Cuando estén todos, se reparte', accion: 'listo' },
             ...(cabe ? [{ clave: 'bots', palo: 'i:bot', nombre: 'VS bots', nota: 'Rellenar con bots', ir: 'bots' }] : []),
             { clave: 'mirar', palo: 'i:cambio', nombre: 'Mirar', nota: 'Pasar a espectador', accion: 'rol' },
+            cartaRevelar(),
         ];
 }
+// La opción cambió (aquí o con el ojo de la partida): las cartas que la llevan, con su texto nuevo
+al('botonRevelar', () => {
+    const o = cartaRevelar();
+    MENUS.perfil = MENUS.perfil.map(x => (x.accion === 'botonRevelar' ? o : x));
+    menuSala();
+    const i = MENUS[pantalla]?.findIndex(x => x.accion === 'botonRevelar') ?? -1;
+    if (i >= 0 && mano[i]) { ponTexto(mano[i], 'nombre', o.nombre); ponTexto(mano[i], 'nota', o.nota); }
+});
 // ── Campo de texto: sale cuando hace falta escribir ─────────────────────────────
 const campo = porId<HTMLInputElement>('campo');
 type AlTexto = (v: string) => void;
@@ -950,6 +988,7 @@ function accion(a: string, c: Carta, o: Partial<Opcion> = {}) {
         return;
     }
     if (a === 'smBorrar') { clearSmCode(); X.placa = { txt: '', ok: false }; salta(c); return; }
+    if (a === 'botonRevelar') { alternarBotonRevelar(); vibrar(20); salta(c); return; }
     if (!est.currentLobbyId) return;
     if (a === 'listo') { toggleReady(); vibrar(20); menuSala(); refrescarMano('sala'); return; }
     if (a === 'rol') { cambiarRol(); seVa(c); return; }

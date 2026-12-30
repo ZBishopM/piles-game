@@ -281,16 +281,35 @@ export function flipCurrentSet(i = est.currentSetIndex) {
     send({ type: 'flip_set', set_index: i });
 }
 
+/** Revelar (u ocultar) el set que ves: la tecla ↓ y el botón opcional (#revelarBtn). */
+export function revelarSet() {
+    if (est.soyEspectador || est.qteActive) return;
+    if (!owesCard() || est.pendingTake) flipCurrentSet();   // debiendo, el servidor lo ignora (la pista ya dice que cojas)
+}
+
 // Con teclado se revela (u oculta) el set que ves con ↓, la misma dirección que el gesto.
-// Sin botón: el que había, escondido para el ratón, no lo encontraba nadie.
 document.addEventListener('keydown', e => {
     if (e.key !== 'ArrowDown' || e.repeat || est.soyEspectador || est.qteActive) return;
     if (!document.getElementById('gameScreen')?.classList.contains('active')) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     e.preventDefault();
-    if (!owesCard() || est.pendingTake) flipCurrentSet();   // debiendo, el servidor lo ignora (la pista ya dice que cojas)
+    revelarSet();
 });
+
+// Botón para revelar: alternativa al gesto ↓, para quien no se apaña deslizando. Es una opción
+// (Perfil, la sala o la partida), guardada en el navegador; body.con-revelar lo enseña (partida.css).
+const CLAVE_REVELAR = 'piles.botonRevelar';
+export function conBotonRevelar() {
+    try { return localStorage.getItem(CLAVE_REVELAR) === '1'; } catch { return false; }
+}
+export function ponerBotonRevelar(si: boolean) {
+    try { localStorage.setItem(CLAVE_REVELAR, si ? '1' : '0'); } catch { /* modo privado */ }
+    document.body.classList.toggle('con-revelar', si);
+    emitir('botonRevelar', si);
+}
+export const alternarBotonRevelar = () => ponerBotonRevelar(!conBotonRevelar());
+document.body.classList.toggle('con-revelar', conBotonRevelar());
 
 export function onSetFlipped(playerName: string, setIndex: number, cards: CardInfo[]) {
     const isFlipped = cards.length > 0;
