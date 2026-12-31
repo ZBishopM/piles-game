@@ -250,13 +250,13 @@ const SFX = {
         noise({ dur: 0.08, gain: 0.09, hp: 2500, at: 0.26 });
     },
     // ── El menú es una mano de cartas: suena a cartas ──
-    // Pasar de carta: un tic de madera (antes, ruido agudo: al deslizar por varias cartas, estática)
+    // Pasar de carta (menú) o de set (partida): un pop pequeño, casi imperceptible. Antes era ruido
+    // agudo: al deslizar por varias cartas sonaba a estática.
     menuMove: () => {
         const t = audioCtx!.currentTime;
         if (t - ultimoTic < 0.05) return;   // deslizando rápido no se amontonan
         ultimoTic = t;
-        tone({ freq: LA5, dur: 0.03, type: 'sine', gain: 0.045, eco: 0.05, duck: false });
-        noise({ dur: 0.012, gain: 0.02, hp: 1500, lp: 4500, eco: 0, duck: false });
+        tone({ freq: 900, slideTo: 320, dur: 0.025, type: 'sine', gain: 0.03, eco: 0, duck: false });
     },
     menuOk: () => { cartaCae(8); tone({ freq: RE5, dur: 0.09, gain: 0.07, at: 0.07, eco: 0.4, duck: false }); },
     menuBack: () => { noise({ dur: 0.06, gain: 0.07, hp: 1800, duck: false }); tone({ freq: LA4, slideTo: RE4, dur: 0.09, type: 'triangle', gain: 0.07, eco: 0.3, duck: false }); },

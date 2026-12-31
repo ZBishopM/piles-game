@@ -256,6 +256,7 @@ import { arrebato as manosArrebato, type Final } from './manos.js';
     // Cambiar de set: la mano nueva entra deslizando desde el lado del set elegido y rebota
     // un poco al llegar (antes la cortaba el barrido negro y se sentía brusco)
     al('switchSet', (i: number, antes: number) => {
+        playSfx('menuMove');
         if (REDUCED_MOTION?.matches) return;
         const x = (i > antes ? 1 : -1) * Math.min(innerWidth * .5, 260);
         document.getElementById('yourCards')?.animate(
