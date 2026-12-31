@@ -87,6 +87,18 @@
         </div>
     </div>
 </form>
+<!-- Sonido: música y efectos por separado, y silenciar todo. Lo abren los altavoces de la mesa y de la partida (musica.ts). -->
+<div id="volumenPanel" class="elo-choice" hidden>
+    <div class="elo-choice-box dialog-in" role="dialog" aria-modal="true" aria-labelledby="volumenTitulo">
+        <h3 id="volumenTitulo" data-i18n="vol.title">Sonido</h3>
+        <label class="vol-fila"><span data-i18n="vol.music">Música</span><input id="volMusica" type="range" min="0" max="100" step="5"></label>
+        <label class="vol-fila"><span data-i18n="vol.sfx">Efectos</span><input id="volEfectos" type="range" min="0" max="100" step="5"></label>
+        <div class="elo-choice-actions">
+            <button type="button" class="btn btn-secondary" id="volMudo" data-toque aria-pressed="false" data-i18n="vol.mute">Silenciar todo</button>
+            <button type="button" class="btn btn-primary" id="volListo" data-toque data-i18n="vol.done">Listo</button>
+        </div>
+    </div>
+</div>
 <!-- El vídeo del escáner de QR: no se ve aquí, la mesa lo dibuja en el centro (mesa/mesa.js) -->
 <div id="scanWrap">
     <video id="scanVideo" playsinline muted autoplay></video>
@@ -103,8 +115,8 @@
          cada uno). Estaban lejos el uno del otro y el de abajo empujaba el
          tablero fuera de la pantalla. -->
     <div class="hud" id="hud"></div>
-    <!-- data-toque: un toque basta (sin mantener pulsado); silenciar no se puede hacer por error -->
-    <button id="muteBtn" type="button" data-toque data-accion="toggleMute" title="Silenciar" data-i18n-attr="title:game.mute">🔊</button>
+    <!-- data-toque: un toque basta (sin mantener pulsado). Abre el panel de sonido (#volumenPanel) -->
+    <button id="muteBtn" type="button" data-toque data-accion="abrirVolumen" title="Sonido" data-i18n-attr="title:vol.title">🔊</button>
     <!-- Opción «Solo swipe»: quita el botón para revelar (#revelarBtn) y deja el gesto ↓. También en Perfil y en la sala. -->
     <button id="revelarOpcion" type="button" data-toque data-accion="alternarBotonRevelar" aria-pressed="false"
             title="Solo swipe" data-i18n-attr="title:reveal.option;aria-label:reveal.option"></button>

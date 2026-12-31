@@ -24,6 +24,18 @@ import { est } from './estado.js';
 export let audioCtx: AudioContext | null = null;
 try { est.sfxMuted = localStorage.getItem('piles.mute') === '1'; } catch { /* modo privado */ }
 
+/** Volumen guardado (0–1, por omisión 1). Lo usan los efectos y la música (panel de sonido, musica.ts). */
+export function leeVol(clave: string) {
+    try { const v = localStorage.getItem(clave); return v === null ? 1 : Math.min(1, Math.max(0, Number(v) || 0)); } catch { return 1; }
+}
+export function guardaVol(clave: string, v: number) { try { localStorage.setItem(clave, String(v)); } catch { /* modo privado */ } }
+let volEfectos = leeVol('piles.volEfectos');
+export const volumenEfectos = () => volEfectos;
+export function ponerVolEfectos(v: number) {
+    volEfectos = v; guardaVol('piles.volEfectos', v);
+    if (bus && audioCtx) bus.nivel.gain.setTargetAtTime(NIVEL_BUS * v, audioCtx.currentTime, 0.02);
+}
+
 /** El navegador no deja sonar nada hasta que el usuario toca algo. Crea el contexto y, si está
  *  parado, lo reanuda: Safari lo deja «suspended» si se creó fuera de un gesto que él acepte, y en
  *  iOS pasa a «interrupted» tras una llamada o al volver de segundo plano. Solo se reanuda dentro
@@ -44,14 +56,15 @@ let alEfecto: ((dur: number) => void) | null = null;
 export function escucharEfectos(f: (dur: number) => void) { alEfecto = f; }
 
 // ── El bus: compresor + reverberación corta ──────────────────────────────────────
-let bus: { seco: AudioNode; eco: AudioNode; ruido: AudioBuffer } | null = null;
+let bus: { seco: AudioNode; eco: AudioNode; ruido: AudioBuffer; nivel: GainNode } | null = null;
+const NIVEL_BUS = 0.55;
 function salida(ctx: AudioContext) {
     if (bus) return bus;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.14;
     // El compresor de WebAudio sube solo lo que comprime (≈ +7,7 dB con estos números): se
     // devuelve aquí, o todos los efectos saldrían el doble de fuertes que antes del bus.
-    const nivel = ctx.createGain(); nivel.gain.value = 0.55;
+    const nivel = ctx.createGain(); nivel.gain.value = NIVEL_BUS * volEfectos;
     comp.connect(nivel).connect(ctx.destination);
     // Sala pequeña: ruido que se apaga en 0,7 s (dos canales distintos = ancho)
     const n = Math.floor(ctx.sampleRate * 0.7), ir = ctx.createBuffer(2, n, ctx.sampleRate);
@@ -63,7 +76,7 @@ function salida(ctx: AudioContext) {
     // Un segundo de ruido blanco, para todos los golpes (antes se creaba un búfer por golpe)
     const ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), r = ruido.getChannelData(0);
     for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1;
-    return (bus = { seco: comp, eco, ruido });
+    return (bus = { seco: comp, eco, ruido, nivel });
 }
 
 type Tono = {
@@ -79,7 +92,7 @@ type Tono = {
 };
 /** Una nota. `type` da el color, la envolvente da el golpe. */
 function tone({ freq, dur = 0.12, type = 'triangle', gain = 0.18, slideTo = null, at = 0, eco = 0.2, lp = 0, duck }: Tono) {
-    if (!audioCtx || est.sfxMuted) return;
+    if (!audioCtx || est.sfxMuted || !volEfectos) return;
     const B = salida(audioCtx), t = audioCtx.currentTime + at;
     const osc = audioCtx.createOscillator();
     const amp = audioCtx.createGain();
@@ -105,7 +118,7 @@ function tone({ freq, dur = 0.12, type = 'triangle', gain = 0.18, slideTo = null
  *  `hp`/`lp` lo acotan: agudo = papel, grave = golpe. */
 function noise({ dur = 0.08, gain = 0.12, hp = 800, lp = 0, at = 0, eco = 0.15, duck }:
     { dur?: number; gain?: number; hp?: number; lp?: number; at?: number; eco?: number; duck?: boolean }) {
-    if (!audioCtx || est.sfxMuted) return;
+    if (!audioCtx || est.sfxMuted || !volEfectos) return;
     const B = salida(audioCtx), t = audioCtx.currentTime + at;
     const src = audioCtx.createBufferSource();
     src.buffer = B.ruido;
@@ -141,6 +154,7 @@ export function comboStep(multX100: number) {
 }
 
 type Sfx = (n?: number) => void;
+let ultimoTic = 0;
 /** Una carta que roza al salir (papel) y cae en la mesa (golpe sordo). */
 const cartaCae = (h = 0, at = 0) => {
     noise({ dur: 0.07, gain: 0.07, hp: 2200 + h * 20, at, eco: 0.1, duck: false });
@@ -174,8 +188,13 @@ const SFX = {
         tone({ freq: RE5, dur: 0.45, gain: 0.07, eco: 0.5, duck: false }); tone({ freq: LA5, dur: 0.5, gain: 0.07, at: 0.03, eco: 0.5, duck: false });
         noise({ dur: 0.3, gain: 0.03, hp: 5500, at: 0.04, eco: 0.5, duck: false });
     },
-    // Una carta que se posa sin fuerza (el menú recoge la mano, las miniaturas de la verificación)
-    posar: () => noise({ dur: 0.045, gain: 0.2, hp: 200, lp: 2400, eco: 0.1, duck: false }),
+    // Una carta que se posa sin fuerza (el menú recoge la mano, las miniaturas de la verificación).
+    // Un golpe sordo y un roce leve. Antes era ruido ancho a 0,2 por carta: al repartir un menú
+    // sonaban 4–6 seguidos y parecía la estática de cambiar de canal (2026-12-30).
+    posar: () => {
+        tone({ freq: 170, slideTo: 110, dur: 0.05, type: 'sine', gain: 0.07, eco: 0.05, duck: false });
+        noise({ dur: 0.025, gain: 0.03, hp: 900, lp: 2600, eco: 0, duck: false });
+    },
     // El tablero entra: la mesa cae desde arriba (pesada), el marcador (ligero) y tu mano
     tablero: () => {
         noise({ dur: 0.3, gain: 0.05, hp: 900, eco: 0.2, duck: false });            // el barrido
@@ -231,7 +250,14 @@ const SFX = {
         noise({ dur: 0.08, gain: 0.09, hp: 2500, at: 0.26 });
     },
     // ── El menú es una mano de cartas: suena a cartas ──
-    menuMove: () => noise({ dur: 0.035, gain: 0.05, hp: 3200, eco: 0.05 }),
+    // Pasar de carta: un tic de madera (antes, ruido agudo: al deslizar por varias cartas, estática)
+    menuMove: () => {
+        const t = audioCtx!.currentTime;
+        if (t - ultimoTic < 0.05) return;   // deslizando rápido no se amontonan
+        ultimoTic = t;
+        tone({ freq: LA5, dur: 0.03, type: 'sine', gain: 0.045, eco: 0.05, duck: false });
+        noise({ dur: 0.012, gain: 0.02, hp: 1500, lp: 4500, eco: 0, duck: false });
+    },
     menuOk: () => { cartaCae(8); tone({ freq: RE5, dur: 0.09, gain: 0.07, at: 0.07, eco: 0.4, duck: false }); },
     menuBack: () => { noise({ dur: 0.06, gain: 0.07, hp: 1800, duck: false }); tone({ freq: LA4, slideTo: RE4, dur: 0.09, type: 'triangle', gain: 0.07, eco: 0.3, duck: false }); },
     toggle: () => tone({ freq: DO5, dur: 0.04, type: 'sine', gain: 0.07, eco: 0.1, duck: false }),
@@ -262,6 +288,6 @@ export type SfxName = keyof typeof SFX;
 export const sfxNombres = () => Object.keys(SFX) as SfxName[];
 
 export function playSfx(name: SfxName, arg?: number) {
-    if (est.sfxMuted || !audioCtx) return;
+    if (est.sfxMuted || !audioCtx || !volEfectos) return;   // a 0 tampoco agacha la música
     try { (SFX[name] as Sfx | undefined)?.(arg); } catch { /* que no se caiga el juego por un pitido */ }
 }

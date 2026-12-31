@@ -130,7 +130,7 @@ y enseña solo los fallos; más `mesa.mjs` si tocaste el menú.
 | `vigilante.mjs` | Sin `pong` el cliente reabre el socket en 8–16 s y recupera su mano |
 | `version.mjs` | Una pestaña abierta desde antes de un despliegue se recarga sola: la primera versión (`hello`) que ve es la suya, un cambio en una reconexión recarga (con aviso), y no más de una vez cada 30 s. En local la versión es «dev» y se ignora |
 | `url-limpia.mjs` | Los enlaces y QR viejos (`/lobby.html?join=CÓDIGO`) llevan a `/?join=CÓDIGO` y el juego recoge el código |
-| `silencio.mjs` | El botón de silencio de la partida responde a un toque, también con los gestos activos |
+| `silencio.mjs` | El altavoz de la partida abre el panel de sonido con un toque (también con gestos): «Silenciar todo», barras de música y efectos que se guardan, flechas que no cambian de set |
 | `efectos.mjs` / `musica.mjs` | Cada efecto de sonido suena, no satura y no se alarga / las dos pistas de música suenan sincronizadas y se funden según dónde estés |
 | `lienzo-respaldo.mjs` | La escena arranca con WebGL (Pixi) y vuelve sola a Canvas2D si se pierde el contexto, si WebGL va lento o con `?lienzo=2d` |
 | `lienzo-comparar.mjs <carpeta>` / `pincel-prueba.mjs <png>` | Canvas2D frente a PixiJS: capturas y FPS en Chrome y Firefox / el mismo dibujo con los dos pinceles |

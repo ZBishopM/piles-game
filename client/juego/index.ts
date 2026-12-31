@@ -24,6 +24,7 @@ import '../partida/pistas.js';
 // Los botones de index.html: data-accion="nombre" llama a esa función, sin argumentos.
 const acciones: Record<string, () => void> = {
     toggleMute: musica.toggleMute,
+    abrirVolumen: musica.abrirVolumen,
     fireFrenzy: tablero.fireFrenzy,
     revelarSet: toques.revelarSet,
     alternarBotonRevelar: toques.alternarBotonRevelar,

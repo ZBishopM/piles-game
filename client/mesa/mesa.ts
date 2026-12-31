@@ -11,7 +11,7 @@ import { sinEmoji } from '../juego/espectador.js';
 import { ratingKey } from '../juego/tablero.js';
 import { TAUNTS, getTaunt, playTaunt } from '../juego/burlas.js';
 import { playSfx } from '../juego/sonido.js';
-import { toggleMute } from '../juego/musica.js';
+import { abrirVolumen } from '../juego/musica.js';
 import { conBotonRevelar, alternarBotonRevelar } from '../juego/toques.js';
 import { fetchElo, smCodeGuardado, setSmCode, clearSmCode, vistaActual, showScreen } from '../juego/cuenta.js';
 
@@ -499,6 +499,7 @@ function menuSala() {
             cartaRevelar(),
         ];
 }
+al('toggleMute', () => { if (!document.body.classList.contains('en-partida')) formas(); });   // el altavoz de arriba cambia de icono (se silencia desde el panel)
 // La opción cambió (aquí o con el ojo de la partida): las cartas que la llevan, con su texto nuevo
 al('botonRevelar', () => {
     const o = cartaRevelar();
@@ -812,7 +813,7 @@ function formas(p = pantalla) {
         pon3(0, M + R.cabw + SEP, FILA2, 44, 40, `<button class="grande" data-act="perfil" aria-label="${T('Perfil')}">${ico('persona')}</button>`, 'perfil');
         pon3(1, w - M - 110, FILA2, 110, 40, `<button class="grande" data-act="ayuda" style="font-size:.8rem">${T('? Reglas')}</button>`, 'ayuda');
         // El sonido, arriba a la derecha (a la altura del título): en el menú no había dónde callarlo
-        pon3(2, w - M - 44, 12, 44, 40, `<button class="grande" data-act="mute" aria-label="${tl(est.sfxMuted ? 'game.unmute' : 'game.mute')}" aria-pressed="${est.sfxMuted}">${ico(est.sfxMuted ? 'mudo' : 'bocina')}</button>`, `mute:${est.sfxMuted}`);
+        pon3(2, w - M - 44, 12, 44, 40, `<button class="grande" data-act="mute" aria-label="${tl('vol.title')}" aria-pressed="${est.sfxMuted}">${ico(est.sfxMuted ? 'mudo' : 'bocina')}</button>`, `mute:${est.sfxMuted}`);
     }
     if (p === 'crear') {
         pon3(0, M, ZONA, col, 126, `<span class="rotulo">${T('Jugadores')}</span><div class="fila"><button data-act="menos" aria-label="${T('Menos jugadores')}">${ico('menos')}</button>${tambor('jug', 2, 8, crearJug)}<button data-act="mas" aria-label="${T('Más jugadores')}">${ico('mas')}</button></div>`, 'jug');
@@ -861,7 +862,7 @@ function actuar(act: string, b: HTMLElement) {
         fila.style.setProperty('--i', String(segs.indexOf(b)));
     };
     vibrar(8);
-    if (act === 'mute') { toggleMute(); formas(); return; }   // suena (o calla) él solo
+    if (act === 'mute') { abrirVolumen(); return; }   // el panel de sonido; el icono lo repinta 'toggleMute'
     playSfx('toggle');
     if (act === 'perfil') irA('perfil', 'Perfil');
     else if (act === 'ayuda') irA('tutorial', 'Cómo jugar');

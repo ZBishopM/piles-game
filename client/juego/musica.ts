@@ -22,7 +22,7 @@
 // el juego sigue como si nada.
 import { emitir } from './bus.js';
 import { est } from './estado.js';
-import { audioCtx, unlockAudio, playSfx, escucharEfectos } from './sonido.js';
+import { audioCtx, unlockAudio, playSfx, escucharEfectos, leeVol, guardaVol, volumenEfectos, ponerVolEfectos } from './sonido.js';
 
 export type Pista = 'menu' | 'partida';
 const PISTAS: Pista[] = ['menu', 'partida'];
@@ -97,10 +97,13 @@ function aplicar() {
     }
 }
 
-/** El volumen general sigue al botón de silencio. El menú sigue corriendo en silencio. */
-function nivelMaestro() {
+/** Lo que elige el panel de sonido (0–1). */
+let volMusica = leeVol('piles.volMusica');
+
+/** El volumen general sigue al silencio y al panel. El menú sigue corriendo en silencio. */
+function nivelMaestro(rapido = false) {
     if (!audioCtx || !maestra) return;
-    maestra.gain.setTargetAtTime(est.sfxMuted ? 0 : NIVEL, audioCtx.currentTime, est.sfxMuted ? 0.05 : 0.5);
+    maestra.gain.setTargetAtTime(est.sfxMuted ? 0 : NIVEL * volMusica, audioCtx.currentTime, est.sfxMuted || rapido ? 0.05 : 0.5);
 }
 
 /** Un efecto empieza ahora y dura `dur` s: baja rápido y vuelve cuando acaba el último de los que se solapan. */
@@ -214,5 +217,34 @@ export function toggleMute() {
     }
     if (!est.sfxMuted) { unlockAudio(); playSfx('take'); arrancarMusica(); }
     nivelMaestro();
+    document.getElementById('volMudo')?.setAttribute('aria-pressed', String(est.sfxMuted));
     emitir('toggleMute');
+}
+
+// ── Panel de sonido: lo abren los dos altavoces (el de la mesa y el de la partida) ──
+// Antes el altavoz solo silenciaba todo: no había forma de bajar la música y dejar los efectos.
+let panelListo = false;
+export function abrirVolumen() {
+    const panel = document.getElementById('volumenPanel');
+    if (!panel) return;
+    const m = panel.querySelector<HTMLInputElement>('#volMusica')!, e = panel.querySelector<HTMLInputElement>('#volEfectos')!;
+    const cerrar = () => { panel.hidden = true; };
+    if (!panelListo) {
+        panelListo = true;
+        // Mover una barra con todo silenciado lo vuelve a activar: si no, parecería que no hace nada
+        const activa = () => { if (est.sfxMuted) toggleMute(); };
+        m.addEventListener('input', () => { volMusica = Number(m.value) / 100; guardaVol('piles.volMusica', volMusica); activa(); nivelMaestro(true); });
+        e.addEventListener('input', () => { ponerVolEfectos(Number(e.value) / 100); activa(); });
+        e.addEventListener('change', () => playSfx('take'));   // al soltar, una muestra
+        panel.querySelector('#volMudo')!.addEventListener('click', toggleMute);
+        panel.querySelector('#volListo')!.addEventListener('click', cerrar);
+        panel.addEventListener('click', ev => { if (ev.target === panel) cerrar(); });
+        // Las flechas mueven la barra, no el set ni el menú
+        panel.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') cerrar(); });
+    }
+    m.value = String(Math.round(volMusica * 100));
+    e.value = String(Math.round(volumenEfectos() * 100));
+    panel.querySelector('#volMudo')!.setAttribute('aria-pressed', String(est.sfxMuted));
+    panel.hidden = false;
+    m.focus();
 }
